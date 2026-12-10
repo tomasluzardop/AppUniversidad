@@ -1,6 +1,8 @@
 # Campus
 
 Tu vida universitaria, en un solo lugar: horario, materias, tareas, exámenes, notas de clase y recordatorios. Identidad visual: **Campus Green**.
+**App publicada:** https://campus-iota-ten.vercel.app
+
 Se instala en el iPhone y en el computador como una app (PWA), con los datos sincronizados en la nube (Supabase).
 
 ## Lo que ya hace (Entrega 1)
@@ -30,6 +32,7 @@ Se instala en el iPhone y en el computador como una app (PWA), con los datos sin
 1. Crea una cuenta en [supabase.com](https://supabase.com) (puedes entrar con GitHub) y un **proyecto nuevo**.
 2. Abre **SQL Editor**, pega el contenido de
    [`supabase/migrations/0001_semestres_materias_horario.sql`](supabase/migrations/0001_semestres_materias_horario.sql) y presiona **Run**.
+   Repite con [`0002_permisos_usuarios.sql`](supabase/migrations/0002_permisos_usuarios.sql).
 3. En **Project Settings → API Keys** copia la *Project URL* y la *Publishable key*.
 4. En **Authentication → URL Configuration** pon como *Site URL* la dirección de Vercel (paso 2).
 
