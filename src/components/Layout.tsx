@@ -1,0 +1,169 @@
+import { BookOpen, CalendarDays, GraduationCap, House, LogOut, type LucideIcon } from 'lucide-react'
+import { useState } from 'react'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { initials, useAuth } from '../lib/auth'
+import { useSemesters } from '../lib/semester'
+import { isDemo } from '../lib/supabase'
+import { Logo, LogoMark } from './Logo'
+import { Button, Sheet } from './ui'
+
+const NAV: { to: string; label: string; icon: LucideIcon }[] = [
+  { to: '/', label: 'Hoy', icon: House },
+  { to: '/horario', label: 'Horario', icon: CalendarDays },
+  { to: '/materias', label: 'Materias', icon: BookOpen },
+  { to: '/semestres', label: 'Semestres', icon: GraduationCap },
+]
+
+function Avatar({ size = 'md' }: { size?: 'sm' | 'md' }) {
+  const { name, email } = useAuth()
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center justify-center rounded-full bg-mint-soft font-semibold text-brand ${
+        size === 'sm' ? 'size-8 text-xs' : 'size-9 text-[13px]'
+      }`}
+      aria-hidden
+    >
+      {isDemo ? 'D' : initials(name, email)}
+    </span>
+  )
+}
+
+export function Layout() {
+  const { name, email, signOut } = useAuth()
+  const { active, current, viewArchived } = useSemesters()
+  const { pathname } = useLocation()
+  const [profileOpen, setProfileOpen] = useState(false)
+  const viewingArchived = active && current?.id !== active.id
+
+  return (
+    <div className="min-h-dvh lg:flex">
+      {/* ─── Barra lateral (computador y tablet) ─── */}
+      <aside className="sticky top-0 hidden h-dvh w-[248px] shrink-0 flex-col border-r border-line bg-surface lg:flex">
+        <div className="px-6 pt-7 pb-8">
+          <Logo />
+        </div>
+        <nav className="flex flex-col gap-1 px-3" aria-label="Principal">
+          {NAV.map(({ to, label, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={to === '/'}
+              className={({ isActive }) =>
+                `pressable flex h-10 items-center gap-3 rounded-md px-3 text-sm font-medium ${
+                  isActive ? 'bg-brand text-white shadow-xs' : 'text-ink-2 hover:bg-sunken hover:text-ink'
+                }`
+              }
+            >
+              <Icon className="size-[18px]" strokeWidth={1.9} aria-hidden />
+              {label}
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className="mt-auto p-3">
+          {current && (
+            <div className="mb-3 rounded-lg bg-bg px-3.5 py-3">
+              <p className="text-[11px] font-medium tracking-wide text-muted uppercase">Semestre actual</p>
+              <p className="mt-0.5 text-sm font-semibold text-ink">{current.name}</p>
+            </div>
+          )}
+          <div className="flex items-center gap-3 rounded-lg px-2 py-2">
+            <Avatar />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium text-ink">{isDemo ? 'Modo demo' : name ?? 'Mi cuenta'}</p>
+              <p className="truncate text-xs text-muted">{isDemo ? 'Datos solo en este navegador' : email}</p>
+            </div>
+            {!isDemo && (
+              <button
+                onClick={signOut}
+                className="pressable inline-flex size-8 items-center justify-center rounded-md text-muted hover:bg-sunken hover:text-ink"
+                aria-label="Cerrar sesión"
+                title="Cerrar sesión"
+              >
+                <LogOut className="size-4" aria-hidden />
+              </button>
+            )}
+          </div>
+        </div>
+      </aside>
+
+      <div className="min-w-0 flex-1">
+        {/* ─── Encabezado (celular) ─── */}
+        <header className="pt-safe sticky top-0 z-30 border-b border-line/70 bg-bg/85 backdrop-blur-xl lg:hidden">
+          <div className="flex h-14 items-center justify-between px-4">
+            <span className="flex items-center gap-2">
+              <LogoMark className="size-7" />
+              <span className="text-[17px] font-semibold tracking-[-0.035em] text-brand">campus</span>
+            </span>
+            <button onClick={() => setProfileOpen(true)} className="pressable rounded-full" aria-label="Mi cuenta">
+              <Avatar size="sm" />
+            </button>
+          </div>
+        </header>
+
+        {viewingArchived && (
+          <div className="animate-fade border-b border-gold/40 bg-gold-soft">
+            <div className="mx-auto flex max-w-[1080px] flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2.5 text-sm md:px-10">
+              <span className="text-ink-2">
+                Estás viendo <b className="font-semibold text-ink">{active.name}</b>, un semestre archivado.
+              </span>
+              <button onClick={() => viewArchived(null)} className="font-semibold text-brand hover:underline">
+                Volver al actual
+              </button>
+            </div>
+          </div>
+        )}
+
+        <main key={pathname} className="animate-page mx-auto max-w-[1080px] px-4 pt-6 pb-32 md:px-10 md:pt-10 lg:pb-14">
+          <Outlet />
+        </main>
+      </div>
+
+      {/* ─── Barra inferior (celular) ─── */}
+      <nav className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-line/70 bg-surface/90 backdrop-blur-xl lg:hidden" aria-label="Principal">
+        <div className="grid grid-cols-4">
+          {NAV.map(({ to, label, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={to === '/'}
+              className={({ isActive }) =>
+                `relative flex h-[58px] flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors duration-150 ${
+                  isActive ? 'text-brand' : 'text-faint'
+                }`
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  <Icon className="size-[22px]" strokeWidth={isActive ? 2.2 : 1.8} aria-hidden />
+                  {label}
+                </>
+              )}
+            </NavLink>
+          ))}
+        </div>
+      </nav>
+
+      {/* ─── Cuenta (celular) ─── */}
+      <Sheet open={profileOpen} onClose={() => setProfileOpen(false)} title="Mi cuenta">
+        <div className="flex items-center gap-3 rounded-lg bg-bg p-4">
+          <Avatar />
+          <div className="min-w-0">
+            <p className="truncate font-semibold">{isDemo ? 'Modo demo' : name ?? 'Mi cuenta'}</p>
+            <p className="truncate text-sm text-muted">{isDemo ? 'Los datos se guardan solo en este navegador.' : email}</p>
+          </div>
+        </div>
+        {current && (
+          <p className="mt-4 text-sm text-muted">
+            Semestre actual: <b className="font-semibold text-ink">{current.name}</b>
+          </p>
+        )}
+        {!isDemo && (
+          <Button variant="secondary" icon={LogOut} className="mt-6 w-full" size="lg" onClick={signOut}>
+            Cerrar sesión
+          </Button>
+        )}
+      </Sheet>
+    </div>
+  )
+}

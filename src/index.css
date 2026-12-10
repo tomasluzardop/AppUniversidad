@@ -1,0 +1,165 @@
+@import "tailwindcss";
+
+/* ─────────────────────────────────────────────────────────────
+   CAMPUS GREEN — sistema de diseño
+   Fondos claros dominan; el verde aparece de forma estratégica.
+   ───────────────────────────────────────────────────────────── */
+@theme {
+  /* Superficies */
+  --color-bg: #f4f8f5;          /* fondo principal */
+  --color-surface: #ffffff;      /* tarjetas, barras */
+  --color-sunken: #eef4f0;       /* campos, zonas hundidas */
+  --color-line: #dde9e1;         /* bordes y separadores */
+  --color-line-strong: #c9dacf;
+
+  /* Texto */
+  --color-ink: #13241f;          /* texto principal (verde casi negro) */
+  --color-ink-2: #3c524a;        /* texto secundario fuerte */
+  --color-muted: #6a7d75;        /* texto secundario */
+  --color-faint: #9aaba3;        /* placeholders, ayudas */
+
+  /* Marca */
+  --color-brand: #20483f;        /* verde profundo: identidad */
+  --color-brand-hover: #193a33;
+  --color-mint: #55b99b;         /* acciones destacadas, detalles */
+  --color-mint-soft: #e5f4ee;    /* fondos suaves de acento */
+  --color-mint-ink: #237a61;     /* menta legible sobre blanco */
+  --color-gold: #e8b967;         /* detalles puntuales */
+  --color-gold-soft: #fbf3e3;
+
+  /* Estados */
+  --color-danger: #c2410c;
+  --color-danger-soft: #fdf0ea;
+
+  /* Tipografía */
+  --font-sans: "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  /* Radios */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
+
+  /* Sombras: muy sutiles, teñidas de verde */
+  --shadow-xs: 0 1px 2px rgb(19 36 31 / 0.04);
+  --shadow-sm: 0 1px 2px rgb(19 36 31 / 0.04), 0 2px 8px rgb(19 36 31 / 0.04);
+  --shadow-md: 0 2px 4px rgb(19 36 31 / 0.04), 0 8px 24px rgb(19 36 31 / 0.08);
+  --shadow-lg: 0 8px 16px rgb(19 36 31 / 0.06), 0 24px 48px rgb(19 36 31 / 0.12);
+
+  /* Movimiento (curvas fuertes, guía Emil Kowalski) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  --animate-enter: enter 220ms var(--ease-out) both;
+  --animate-page: page 240ms var(--ease-out) both;
+  --animate-pop: pop 200ms var(--ease-out) both;
+  --animate-fade: fade 160ms ease both;
+  --animate-shimmer: shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes enter {
+  from { opacity: 0; transform: translateY(6px); }
+}
+@keyframes page {
+  from { opacity: 0; transform: translateY(4px); }
+}
+@keyframes pop {
+  from { opacity: 0; transform: scale(0.96); }
+}
+@keyframes fade {
+  from { opacity: 0; }
+}
+@keyframes shimmer {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+:root {
+  color-scheme: light;
+  font-feature-settings: "cv11", "ss01"; /* Inter: "a" de un piso, números claros */
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+  text-rendering: optimizeLegibility;
+}
+
+/* Evita el zoom del iPhone al escribir */
+input,
+select,
+textarea {
+  font-size: 16px;
+}
+@media (min-width: 768px) {
+  input,
+  select,
+  textarea {
+    font-size: 14px;
+  }
+}
+
+::selection {
+  background: var(--color-mint-soft);
+  color: var(--color-brand);
+}
+
+/* Foco visible y consistente (solo teclado) */
+:focus-visible {
+  outline: 2px solid var(--color-mint);
+  outline-offset: 2px;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+/* Respuesta al presionar: todo lo presionable se encoge un poco */
+.pressable {
+  transition: transform 160ms var(--ease-out), background-color 150ms ease, color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+.pressable:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Movimiento reducido: sin desplazamientos, solo opacidad */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 160ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+  .pressable:active:not(:disabled) {
+    transform: none;
+  }
+  @keyframes enter { from { opacity: 0; } }
+  @keyframes page { from { opacity: 0; } }
+  @keyframes pop { from { opacity: 0; } }
+}
+
+/* Vaul (drawer móvil) */
+[data-vaul-drawer] {
+  touch-action: none;
+}
