@@ -123,6 +123,16 @@ export function PageHeader({ title, subtitle, action }: { title: ReactNode; subt
   )
 }
 
+/** Fila superior de una sección del planner: información a la izquierda, acción a la derecha */
+export function Toolbar({ children, action }: { children?: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="mb-4 flex min-h-10 items-center justify-between gap-3 md:mb-5">
+      <div className="min-w-0 text-sm text-muted">{children}</div>
+      {action}
+    </div>
+  )
+}
+
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
     <div className="mb-3 flex items-center justify-between gap-3">
@@ -185,7 +195,7 @@ export function Segmented<T extends string>({
           role="radio"
           aria-checked={o.value === value}
           onClick={() => onChange(o.value)}
-          className={`relative z-10 h-8 px-3.5 text-[13px] font-semibold transition-colors duration-150 ${o.value === value ? 'text-ink' : 'text-muted hover:text-ink-2'}`}
+          className={`relative z-10 h-9 px-4 text-[13px] font-semibold select-none md:h-8 md:px-3.5 transition-colors duration-150 ${o.value === value ? 'text-ink' : 'text-muted hover:text-ink-2'}`}
         >
           {o.label}
         </button>
@@ -310,7 +320,7 @@ function Dialog({ open, onClose, title, description, children }: { open: boolean
 /** Fila de acciones al pie de un formulario */
 export function SheetActions({ children, start }: { children: ReactNode; start?: ReactNode }) {
   return (
-    <div className="mt-6 flex items-center justify-between gap-2 border-t border-line pt-4">
+    <div className="sticky bottom-0 z-10 -mx-5 mt-6 flex items-center justify-between gap-2 border-t border-line bg-surface px-5 pt-3.5 pb-3 md:-mx-6 md:px-6 md:pb-0">
       <div>{start}</div>
       <div className="flex gap-2">{children}</div>
     </div>

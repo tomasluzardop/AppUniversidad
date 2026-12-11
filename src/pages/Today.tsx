@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { ClassList, joinSessions, roomOf, type ClassItem } from '../components/ClassList'
 import { Button, Card, EmptyState, ErrorNote, SectionTitle, Skeleton } from '../components/ui'
 import { useAuth } from '../lib/auth'
+import { SubjectIcon } from '../lib/icons'
 import { useSemesters } from '../lib/semester'
 import { formatTime, longToday, nowMinutes, todayWeekday, toMinutes, WEEKDAYS } from '../lib/time'
 import type { ClassSession, Subject } from '../lib/types'
@@ -152,7 +153,7 @@ export function Today() {
           title="Empieza por tu semestre"
           text="Crea un semestre y agrégale tus materias. Puedes probar con el que acabas de terminar."
           action={
-            <Link to="/semestres">
+            <Link to="/planner/semestre">
               <Button>Crear semestre</Button>
             </Link>
           }
@@ -170,7 +171,7 @@ export function Today() {
           title="Agrega tus materias"
           text={`Con tus materias y sus horarios, Campus arma tu semana sola.`}
           action={
-            <Link to="/materias">
+            <Link to="/planner/materias">
               <Button>Agregar materias</Button>
             </Link>
           }
@@ -193,11 +194,11 @@ export function Today() {
       <ErrorNote message={error} />
       <Hero focus={findFocus(sessions, subjects, now)} now={now} stats={stats} />
 
-      <div className="mt-8 grid gap-8 md:mt-10 lg:grid-cols-[1fr_300px]">
+      <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-8 md:mt-10 lg:grid-cols-[minmax(0,1fr)_300px]">
         <section>
           <SectionTitle
             action={
-              <Link to="/horario" className="group inline-flex items-center gap-1 text-[13px] font-medium text-muted hover:text-brand">
+              <Link to="/planner/horario" className="group inline-flex items-center gap-1 text-[13px] font-medium text-muted hover:text-brand">
                 Ver semana
                 <ArrowRight className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
               </Link>
@@ -218,7 +219,7 @@ export function Today() {
         <section>
           <SectionTitle
             action={
-              <Link to="/materias" className="text-[13px] font-medium text-muted hover:text-brand">
+              <Link to="/planner/materias" className="text-[13px] font-medium text-muted hover:text-brand">
                 Ver todas
               </Link>
             }
@@ -227,8 +228,8 @@ export function Today() {
           </SectionTitle>
           <Card className="divide-y divide-line">
             {subjects.slice(0, 6).map((s) => (
-              <div key={s.id} className="flex items-center gap-3 px-4 py-3">
-                <span className="size-2.5 shrink-0 rounded-full" style={{ background: s.color }} />
+              <div key={s.id} className="flex items-center gap-3 px-4 py-2.5">
+                <SubjectIcon subject={s} size="sm" />
                 <span className="min-w-0 flex-1 truncate text-sm text-ink">{s.name}</span>
                 {s.credits != null && <span className="tabular text-xs text-muted">{s.credits} cr</span>}
               </div>

@@ -2,7 +2,7 @@ import { Archive, ArchiveRestore, CalendarRange, GraduationCap, Pencil, Plus, Tr
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { Button, Card, EmptyState, ErrorNote, Field, IconButton, Input, PageHeader, SectionTitle, Sheet, SheetActions, Skeleton } from '../components/ui'
+import { Button, Card, EmptyState, ErrorNote, Field, IconButton, Input, SectionTitle, Sheet, SheetActions, Skeleton, Toolbar } from '../components/ui'
 import { useSemesters } from '../lib/semester'
 import { formatDate } from '../lib/time'
 import type { Semester } from '../lib/types'
@@ -51,7 +51,7 @@ export function Semesters() {
   if (loading) {
     return (
       <>
-        <PageHeader title="Semestres" />
+        <Toolbar />
         <Skeleton className="h-40 rounded-xl" />
       </>
     )
@@ -61,8 +61,7 @@ export function Semesters() {
 
   return (
     <>
-      <PageHeader
-        title="Semestres"
+      <Toolbar
         action={
           semesters.length > 0 && (
             <Button icon={Plus} onClick={openNew}>
@@ -71,7 +70,14 @@ export function Semesters() {
             </Button>
           )
         }
-      />
+      >
+        {semesters.length > 0 && (
+          <>
+            <b className="font-semibold text-ink">{semesters.length}</b> {semesters.length === 1 ? 'semestre' : 'semestres'}
+            {archived.length > 0 && ` · ${archived.length} ${archived.length === 1 ? 'archivado' : 'archivados'}`}
+          </>
+        )}
+      </Toolbar>
       <div className="mb-4 empty:hidden">
         <ErrorNote message={error ?? actionError} />
       </div>
@@ -145,7 +151,7 @@ export function Semesters() {
                         size="sm"
                         onClick={() => {
                           viewArchived(s.id)
-                          navigate('/materias')
+                          navigate('/planner/materias')
                         }}
                       >
                         Abrir

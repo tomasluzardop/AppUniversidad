@@ -15,6 +15,8 @@ export interface Subject {
   semester_id: string
   name: string
   color: string
+  /** Nombre del ícono (ver lib/icons.ts). null = ícono por defecto */
+  icon: string | null
   professor: string | null
   room: string | null
   credits: number | null

@@ -13,6 +13,26 @@ export interface Db {
 }
 
 // ─── Supabase ────────────────────────────────────────────────
+
+/**
+ * Si la base de datos todavía no tiene una columna nueva (p. ej. falta correr
+ * una migración), se guarda sin ese campo en vez de fallar todo.
+ */
+async function withoutMissingColumns<R>(
+  values: object,
+  run: (v: object) => PromiseLike<{ data: R | null; error: { code?: string; message: string } | null }>,
+): Promise<never> {
+  let v: Record<string, unknown> = { ...values }
+  for (let tries = 0; tries < 3; tries++) {
+    const { data, error } = await run(v)
+    if (!error) return data as never
+    const missing = error.code === 'PGRST204' && /'(\w+)' column/.exec(error.message)?.[1]
+    if (!missing || !(missing in v)) throw new Error(error.message)
+    const { [missing]: _, ...rest } = v
+    v = rest
+  }
+  throw new Error('No se pudo guardar.')
+}
 function supabaseDb(): Db {
   const sb = supabase!
   return {
@@ -24,14 +44,10 @@ function supabaseDb(): Db {
       return data as never
     },
     async insert(table, values) {
-      const { data, error } = await sb.from(table).insert(values as never).select().single()
-      if (error) throw new Error(error.message)
-      return data as never
+      return withoutMissingColumns(values, async (v) => sb.from(table).insert(v as never).select().single())
     },
     async update(table, id, values) {
-      const { data, error } = await sb.from(table).update(values as never).eq('id', id).select().single()
-      if (error) throw new Error(error.message)
-      return data as never
+      return withoutMissingColumns(values, async (v) => sb.from(table).update(v as never).eq('id', id).select().single())
     },
     async remove(table, id) {
       const { error } = await sb.from(table).delete().eq('id', id)

@@ -1,4 +1,4 @@
-import { BookOpen, CalendarDays, GraduationCap, House, LogOut, type LucideIcon } from 'lucide-react'
+import { CalendarRange, House, LogOut, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { initials, useAuth } from '../lib/auth'
@@ -9,9 +9,7 @@ import { Button, Sheet } from './ui'
 
 const NAV: { to: string; label: string; icon: LucideIcon }[] = [
   { to: '/', label: 'Hoy', icon: House },
-  { to: '/horario', label: 'Horario', icon: CalendarDays },
-  { to: '/materias', label: 'Materias', icon: BookOpen },
-  { to: '/semestres', label: 'Semestres', icon: GraduationCap },
+  { to: '/planner', label: 'Planner', icon: CalendarRange },
 ]
 
 function Avatar({ size = 'md' }: { size?: 'sm' | 'md' }) {
@@ -34,6 +32,8 @@ export function Layout() {
   const { pathname } = useLocation()
   const [profileOpen, setProfileOpen] = useState(false)
   const viewingArchived = active && current?.id !== active.id
+  // Solo se anima al cambiar de sección (Hoy ↔ Planner), no entre pestañas
+  const section = pathname.split('/')[1] || 'hoy'
 
   return (
     <div className="min-h-dvh lg:flex">
@@ -114,21 +114,21 @@ export function Layout() {
           </div>
         )}
 
-        <main key={pathname} className="animate-page mx-auto max-w-[1080px] px-4 pt-6 pb-32 md:px-10 md:pt-10 lg:pb-14">
+        <main key={section} className="animate-page mx-auto max-w-[1080px] px-4 pt-6 pb-32 md:px-10 md:pt-10 lg:pb-14">
           <Outlet />
         </main>
       </div>
 
       {/* ─── Barra inferior (celular) ─── */}
       <nav className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-line/70 bg-surface/90 backdrop-blur-xl lg:hidden" aria-label="Principal">
-        <div className="grid grid-cols-4">
+        <div className="mx-auto grid max-w-md grid-cols-2">
           {NAV.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
               end={to === '/'}
               className={({ isActive }) =>
-                `relative flex h-[58px] flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors duration-150 ${
+                `relative flex h-[58px] flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors duration-150 select-none ${
                   isActive ? 'text-brand' : 'text-faint'
                 }`
               }

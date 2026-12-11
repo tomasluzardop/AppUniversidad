@@ -1,4 +1,5 @@
 import { MapPin } from 'lucide-react'
+import { SubjectIcon } from '../lib/icons'
 import { formatTime, nowMinutes, toMinutes } from '../lib/time'
 import type { ClassSession, Subject } from '../lib/types'
 
@@ -45,7 +46,7 @@ export function ClassList({ items, now, onSelect }: { items: ClassItem[]; now?: 
                 <div className="font-semibold text-ink">{formatTime(session.start_time)}</div>
                 <div className="text-muted">{formatTime(session.end_time)}</div>
               </div>
-              <span className="h-9 w-[3px] shrink-0 rounded-full" style={{ background: subject.color, opacity: isPast ? 0.4 : 1 }} />
+              <SubjectIcon subject={subject} size="md" className={isPast ? 'opacity-45' : ''} />
               <div className={`min-w-0 flex-1 ${isPast ? 'opacity-55' : ''}`}>
                 <div className="flex items-center gap-2">
                   <span className="truncate text-[15px] font-medium text-ink">{subject.name}</span>
