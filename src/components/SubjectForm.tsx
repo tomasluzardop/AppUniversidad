@@ -1,17 +1,17 @@
-import { AlertTriangle, Check, MapPin, Plus, Trash2, X } from 'lucide-react'
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { AlertTriangle, Check, ChevronDown, MapPin, Plus, Trash2, X } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { nextColor, SUBJECT_COLORS, tint } from '../lib/colors'
 import { db } from '../lib/db'
 import { iconFor, SUBJECT_ICONS, SubjectIcon } from '../lib/icons'
-import { addMinutes, DURATION_PRESETS, formatDays, formatDuration, START_PRESETS } from '../lib/schedule'
-import { formatTime, toMinutes, WEEKDAYS } from '../lib/time'
+import { addMinutes, formatDays, formatDuration } from '../lib/schedule'
+import { toMinutes, WEEKDAYS } from '../lib/time'
 import type { ClassSession, Subject } from '../lib/types'
 import { Button, ErrorNote, Field, IconButton, Input, Sheet, SheetActions } from './ui'
 
 /* ─── Bloques de horario ──────────────────────────────────────
    Un bloque = mismos horarios en uno o varios días
-   (p. ej. lunes y miércoles de 8:00 a 9:20). Al guardar se
+   (p. ej. lunes y miércoles de 8:00 a 9:20 a. m.). Al guardar se
    convierte en una clase por cada día.                         */
 
 interface Block {
@@ -21,35 +21,18 @@ interface Block {
   end: string
   room: string
   showRoom: boolean
-  customStart: boolean
-  /** minutos de una duración rápida, o 'otra' */
-  duration: number | 'otra'
   /** id de la clase ya guardada para cada día */
   ids: Record<number, string>
 }
 
+const DEFAULT_DURATION = 80 // 1 h 20
+
 let counter = 0
 const newKey = () => `b${++counter}`
 
-function durationOf(start: string, end: string): number | 'otra' {
-  const d = toMinutes(end) - toMinutes(start)
-  return DURATION_PRESETS.includes(d) ? d : 'otra'
-}
-
 function emptyBlock(prev?: Block): Block {
   const start = prev?.start ?? '08:00'
-  const dur = prev && prev.duration !== 'otra' ? prev.duration : DURATION_PRESETS[0]
-  return {
-    key: newKey(),
-    days: [],
-    start,
-    end: prev?.duration === 'otra' ? prev.end : addMinutes(start, dur),
-    room: '',
-    showRoom: false,
-    customStart: prev?.customStart ?? false,
-    duration: prev?.duration ?? DURATION_PRESETS[0],
-    ids: {},
-  }
+  return { key: newKey(), days: [], start, end: prev?.end ?? addMinutes(start, DEFAULT_DURATION), room: '', showRoom: false, ids: {} }
 }
 
 function toBlocks(sessions: ClassSession[]): Block[] {
@@ -62,7 +45,7 @@ function toBlocks(sessions: ClassSession[]): Block[] {
     const k = `${start}|${end}|${room}`
     let b = map.get(k)
     if (!b) {
-      b = { key: newKey(), days: [], start, end, room, showRoom: !!room, customStart: !START_PRESETS.includes(start), duration: durationOf(start, end), ids: {} }
+      b = { key: newKey(), days: [], start, end, room, showRoom: !!room, ids: {} }
       map.set(k, b)
     }
     if (!b.days.includes(s.weekday)) {
@@ -71,6 +54,12 @@ function toBlocks(sessions: ClassSession[]): Block[] {
     }
   }
   return [...map.values()]
+}
+
+/** "14:00" → "2:00 p. m." */
+function format12(t: string) {
+  const [h, m] = t.split(':').map(Number)
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'a. m.' : 'p. m.'}`
 }
 
 /** Sugiere un ícono a partir del nombre mientras la persona no escoja uno */
@@ -106,6 +95,7 @@ const HINTS: [RegExp, string][] = [
 const suggestIcon = (name: string) => HINTS.find(([re]) => re.test(name))?.[1] ?? 'book'
 
 const DAY_LETTERS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
+const WEEK_DAYS = [1, 2, 3, 4, 5] // de lunes a viernes
 
 export function SubjectForm({
   open,
@@ -129,6 +119,7 @@ export function SubjectForm({
   const [name, setName] = useState('')
   const [color, setColor] = useState(SUBJECT_COLORS[0])
   const [icon, setIcon] = useState<string | null>(null)
+  const [pickingIcon, setPickingIcon] = useState(false)
   const [professor, setProfessor] = useState('')
   const [room, setRoom] = useState('')
   const [credits, setCredits] = useState('')
@@ -147,6 +138,7 @@ export function SubjectForm({
       setName(subject?.name ?? '')
       setColor(subject?.color ?? nextColor(subjects.map((s) => s.color)))
       setIcon(subject?.icon ?? null)
+      setPickingIcon(false)
       setProfessor(subject?.professor ?? '')
       setRoom(subject?.room ?? '')
       setCredits(subject?.credits != null ? String(subject.credits) : '')
@@ -159,12 +151,10 @@ export function SubjectForm({
   const shownIcon = icon ?? suggestIcon(name)
   const patch = (k: string, p: Partial<Block>) => setBlocks((bs) => bs.map((b) => (b.key === k ? { ...b, ...p } : b)))
 
+  // Al mover la hora de inicio, la de fin se mueve igual (se mantiene la duración)
   const setStart = (b: Block, start: string) => {
-    if (!start) return patch(b.key, { start })
-    if (b.duration === 'otra') {
-      const end = toMinutes(b.end) > toMinutes(start) ? b.end : addMinutes(start, DURATION_PRESETS[0])
-      patch(b.key, { start, end })
-    } else patch(b.key, { start, end: addMinutes(start, b.duration) })
+    const dur = toMinutes(b.end) - toMinutes(b.start)
+    patch(b.key, { start, end: addMinutes(start, dur > 0 ? dur : DEFAULT_DURATION) })
   }
 
   const toggleDay = (b: Block, d: number) => patch(b.key, { days: b.days.includes(d) ? b.days.filter((x) => x !== d) : [...b.days, d] })
@@ -188,7 +178,7 @@ export function SubjectForm({
       setError('Escoge al menos un día en cada horario, o quita el que no uses.')
       return
     }
-    const bad = used.find((b) => !b.start || !b.end || toMinutes(b.end) <= toMinutes(b.start))
+    const bad = used.find((b) => toMinutes(b.end) <= toMinutes(b.start))
     if (bad) {
       setError(`Revisa el horario de ${formatDays(bad.days, true).toLowerCase()}: la hora de fin debe ser después de la de inicio.`)
       return
@@ -244,14 +234,58 @@ export function SubjectForm({
   return (
     <Sheet open={open} onClose={onClose} title={subject ? 'Editar materia' : 'Nueva materia'}>
       <form onSubmit={submit} className="space-y-7">
-        {/* ── Nombre e ícono ── */}
-        <section className="space-y-4">
-          <div className="flex items-end gap-3">
-            <SubjectIcon subject={{ icon: shownIcon, color }} size="xl" className="transition-colors duration-200" />
+        {/* ── Nombre, ícono y color ── */}
+        <section className="space-y-5">
+          <div className="flex items-start gap-3.5">
+            <button
+              type="button"
+              onClick={() => setPickingIcon((v) => !v)}
+              aria-expanded={pickingIcon}
+              className="pressable group flex shrink-0 flex-col items-center gap-1.5"
+            >
+              <SubjectIcon subject={{ icon: shownIcon, color }} size="xl" className="transition-colors duration-200" />
+              <span className="flex items-center gap-0.5 text-[11.5px] font-semibold text-muted group-hover:text-brand">
+                Cambiar ícono
+                <ChevronDown className={`size-3 transition-transform duration-200 ${pickingIcon ? 'rotate-180' : ''}`} aria-hidden />
+              </span>
+            </button>
             <Field label="Nombre" className="min-w-0 flex-1">
               <Input required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} placeholder="Ej. Finanzas corporativas" />
             </Field>
           </div>
+
+          {pickingIcon && (
+            <div className="animate-enter rounded-xl border border-line bg-bg/70 p-2.5">
+              <div className="grid grid-cols-8 gap-1.5 sm:grid-cols-10" role="radiogroup" aria-label="Ícono de la materia">
+                {SUBJECT_ICONS.map(({ key, label }) => {
+                  const Icon = iconFor(key)
+                  const on = shownIcon === key
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      aria-label={label}
+                      title={label}
+                      onClick={() => {
+                        setIcon(key)
+                        setPickingIcon(false)
+                      }}
+                      className="pressable flex aspect-square items-center justify-center rounded-[10px]"
+                      style={{
+                        color,
+                        background: on ? tint(color).background : 'var(--color-surface)',
+                        boxShadow: on ? `inset 0 0 0 1.5px ${color}` : undefined,
+                      }}
+                    >
+                      <Icon className="size-[18px]" strokeWidth={on ? 2.1 : 1.8} aria-hidden />
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
 
           <div>
             <Label>Color</Label>
@@ -272,40 +306,27 @@ export function SubjectForm({
               ))}
             </div>
           </div>
+        </section>
 
-          <div>
-            <Label hint={icon || !name.trim() ? undefined : 'Sugerido según el nombre'}>Ícono</Label>
-            <div className="grid grid-cols-8 gap-1.5 sm:grid-cols-10" role="radiogroup" aria-label="Ícono de la materia">
-              {SUBJECT_ICONS.map(({ key, label }) => {
-                const Icon = iconFor(key)
-                const on = shownIcon === key
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    role="radio"
-                    aria-checked={on}
-                    aria-label={label}
-                    title={label}
-                    onClick={() => setIcon(key)}
-                    className="pressable flex aspect-square items-center justify-center rounded-[10px]"
-                    style={{
-                      color,
-                      background: on ? tint(color).background : 'var(--color-bg)',
-                      boxShadow: on ? `inset 0 0 0 1.5px ${color}` : undefined,
-                    }}
-                  >
-                    <Icon className="size-[18px]" strokeWidth={on ? 2.1 : 1.8} aria-hidden />
-                  </button>
-                )
-              })}
-            </div>
+        {/* ── Detalles ── */}
+        <section>
+          <Label>Detalles</Label>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-[1fr_1fr_110px]">
+            <Field label="Profesor(a)" className="col-span-2 sm:col-span-1">
+              <Input value={professor} onChange={(e) => setProfessor(e.target.value)} placeholder="Opcional" autoComplete="off" />
+            </Field>
+            <Field label="Salón">
+              <Input value={room} onChange={(e) => setRoom(e.target.value)} placeholder="Ej. ML-517" autoComplete="off" />
+            </Field>
+            <Field label="Créditos">
+              <Input type="number" inputMode="numeric" min={0} max={30} value={credits} onChange={(e) => setCredits(e.target.value)} placeholder="—" />
+            </Field>
           </div>
         </section>
 
         {/* ── Horario ── */}
         <section>
-          <Label hint="Escoge los días y la hora. La hora de fin se calcula sola.">Horario</Label>
+          <Label hint="Escoge los días y la hora de inicio. La de fin se pone sola y la puedes cambiar.">Horario</Label>
           <div className="space-y-3">
             {blocks.map((b, i) => (
               <BlockEditor
@@ -341,22 +362,6 @@ export function SubjectForm({
           )}
         </section>
 
-        {/* ── Detalles ── */}
-        <section>
-          <Label>Detalles</Label>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-[1fr_1fr_110px]">
-            <Field label="Profesor(a)" className="col-span-2 sm:col-span-1">
-              <Input value={professor} onChange={(e) => setProfessor(e.target.value)} placeholder="Opcional" autoComplete="off" />
-            </Field>
-            <Field label="Salón">
-              <Input value={room} onChange={(e) => setRoom(e.target.value)} placeholder="Ej. ML-517" autoComplete="off" />
-            </Field>
-            <Field label="Créditos">
-              <Input type="number" inputMode="numeric" min={0} max={30} value={credits} onChange={(e) => setCredits(e.target.value)} placeholder="—" />
-            </Field>
-          </div>
-        </section>
-
         <ErrorNote message={error} />
         <SheetActions
           start={
@@ -388,19 +393,43 @@ function Label({ children, hint }: { children: string; hint?: string }) {
   )
 }
 
-function Chip({ on, children, onClick, className = '', label }: { on: boolean; children: ReactNode; onClick: () => void; className?: string; label?: string }) {
+/* ─── Selector de hora ────────────────────────────────────────
+   Dos listas (hora y minutos). En el iPhone se abren como la
+   ruedita del sistema; nada se escribe a mano.                 */
+
+const selectClass =
+  'h-11 appearance-none rounded-md border border-line bg-surface pr-7 pl-3 text-ink shadow-xs outline-none transition-[border-color,box-shadow] duration-150 hover:border-line-strong focus:border-mint focus:ring-4 focus:ring-mint/15 md:h-10 bg-[url("data:image/svg+xml,%3Csvg%20xmlns=\'http://www.w3.org/2000/svg\'%20width=\'14\'%20height=\'14\'%20fill=\'none\'%20stroke=\'%236a7d75\'%20stroke-width=\'2\'%20stroke-linecap=\'round\'%20stroke-linejoin=\'round\'%3E%3Cpath%20d=\'m3.5%205.5%203.5%203.5%203.5-3.5\'/%3E%3C/svg%3E")] bg-[position:right_8px_center] bg-no-repeat'
+
+const HOURS = Array.from({ length: 24 }, (_, h) => h)
+const hourLabel = (h: number) => `${h % 12 || 12} ${h < 12 ? 'a. m.' : 'p. m.'}`
+
+function TimePicker({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
+  const [h, m] = value.split(':').map(Number)
+  const minutes = Array.from({ length: 12 }, (_, i) => i * 5)
+  if (!minutes.includes(m)) minutes.push(m)
+  minutes.sort((a, b) => a - b)
+  const set = (hh: number, mm: number) => onChange(`${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`)
+
   return (
-    <button
-      type="button"
-      aria-pressed={on}
-      aria-label={label}
-      onClick={onClick}
-      className={`pressable tabular flex h-10 items-center justify-center rounded-[10px] text-[14px] font-semibold select-none md:h-9 md:text-[13px] ${
-        on ? 'bg-brand text-white shadow-xs' : 'bg-surface text-ink-2 ring-1 ring-line ring-inset hover:ring-line-strong'
-      } ${className}`}
-    >
-      {children}
-    </button>
+    <div className="flex items-center gap-1.5" role="group" aria-label={label}>
+      <select value={h} onChange={(e) => set(Number(e.target.value), m)} aria-label={`${label}: hora`} className={`${selectClass} tabular w-[104px]`}>
+        {HOURS.map((x) => (
+          <option key={x} value={x}>
+            {hourLabel(x)}
+          </option>
+        ))}
+      </select>
+      <span className="font-semibold text-faint" aria-hidden>
+        :
+      </span>
+      <select value={m} onChange={(e) => set(h, Number(e.target.value))} aria-label={`${label}: minutos`} className={`${selectClass} tabular w-[72px]`}>
+        {minutes.map((x) => (
+          <option key={x} value={x}>
+            {String(x).padStart(2, '0')}
+          </option>
+        ))}
+      </select>
+    </div>
   )
 }
 
@@ -423,7 +452,11 @@ function BlockEditor({
   onPatch: (p: Partial<Block>) => void
   onRemove: () => void
 }) {
-  const valid = b.start && b.end && toMinutes(b.end) > toMinutes(b.start)
+  const dur = toMinutes(b.end) - toMinutes(b.start)
+  const valid = dur > 0
+  // Si una clase vieja quedó en sábado o domingo, se muestra para poder quitarla
+  const days = [...WEEK_DAYS, ...b.days.filter((d) => d > 5).sort()]
+
   return (
     <div className="animate-enter rounded-xl border border-line bg-bg/70 p-3.5">
       <div className="mb-3 flex min-h-8 items-center justify-between gap-2">
@@ -434,7 +467,7 @@ function BlockEditor({
               {valid && (
                 <span className="tabular">
                   {' · '}
-                  {formatTime(b.start)} – {formatTime(b.end)}
+                  {format12(b.start)} – {format12(b.end)}
                 </span>
               )}
             </>
@@ -446,68 +479,50 @@ function BlockEditor({
       </div>
 
       {/* Días */}
-      <div className="grid grid-cols-7 gap-1.5" role="group" aria-label="Días">
-        {DAY_LETTERS.map((l, i) => (
-          <Chip key={l} on={b.days.includes(i + 1)} onClick={() => onToggleDay(i + 1)} label={WEEKDAYS[i]}>
-            {l}
-          </Chip>
-        ))}
+      <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }} role="group" aria-label="Días">
+        {days.map((d) => {
+          const on = b.days.includes(d)
+          return (
+            <button
+              key={d}
+              type="button"
+              aria-pressed={on}
+              aria-label={WEEKDAYS[d - 1]}
+              onClick={() => onToggleDay(d)}
+              className={`pressable flex h-10 items-center justify-center rounded-[10px] text-[14px] font-semibold select-none md:h-9 md:text-[13px] ${
+                on ? 'bg-brand text-white shadow-xs' : 'bg-surface text-ink-2 ring-1 ring-line ring-inset hover:ring-line-strong'
+              }`}
+            >
+              {DAY_LETTERS[d - 1]}
+            </button>
+          )
+        })}
       </div>
 
-      {/* Hora de inicio */}
-      <p className="mt-4 mb-2 text-xs font-medium text-muted">Empieza</p>
-      <div className="grid grid-cols-5 gap-1.5">
-        {START_PRESETS.map((t) => (
-          <Chip key={t} on={!b.customStart && b.start === t} onClick={() => { onPatch({ customStart: false }); onStart(t) }}>
-            {formatTime(t)}
-          </Chip>
-        ))}
-        <Chip on={b.customStart} onClick={() => onPatch({ customStart: true })}>
-          Otra
-        </Chip>
-      </div>
-      {b.customStart && (
-        <div className="animate-enter mt-2 flex items-center gap-3">
-          <span className="w-16 shrink-0 text-[13px] text-ink-2">Empieza</span>
-          <Input type="time" value={b.start} onChange={(e) => onStart(e.target.value)} aria-label="Hora de inicio" className="tabular min-w-0 flex-1" step={300} />
+      {/* Horas */}
+      <div className="mt-4 space-y-2.5">
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-[13px] font-medium text-ink-2">Empieza</span>
+          <TimePicker label="Empieza" value={b.start} onChange={onStart} />
         </div>
-      )}
-
-      {/* Duración */}
-      <p className="mt-4 mb-2 text-xs font-medium text-muted">Dura</p>
-      <div className="grid grid-cols-3 gap-1.5">
-        {DURATION_PRESETS.map((m) => (
-          <Chip key={m} on={b.duration === m} onClick={() => onPatch({ duration: m, end: addMinutes(b.start || '08:00', m) })}>
-            {formatDuration(m)}
-          </Chip>
-        ))}
-        <Chip on={b.duration === 'otra'} onClick={() => onPatch({ duration: 'otra' })}>
-          Otra
-        </Chip>
-      </div>
-      {b.duration === 'otra' ? (
-        <div className="animate-enter mt-2 flex items-center gap-3">
-          <span className="w-16 shrink-0 text-[13px] text-ink-2">Termina</span>
-          <Input type="time" value={b.end} onChange={(e) => onPatch({ end: e.target.value })} aria-label="Hora de fin" className="tabular min-w-0 flex-1" step={300} />
-          {valid && <span className="tabular shrink-0 text-xs whitespace-nowrap text-muted">{formatDuration(toMinutes(b.end) - toMinutes(b.start))}</span>}
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-[13px] font-medium text-ink-2">Termina</span>
+          <TimePicker label="Termina" value={b.end} onChange={(end) => onPatch({ end })} />
         </div>
-      ) : (
-        valid && (
-          <p className="mt-2 px-0.5 text-[13px] text-muted">
-            Termina a las <b className="tabular font-semibold text-ink">{formatTime(b.end)}</b>
-          </p>
-        )
-      )}
+        <p className={`text-right text-xs ${valid ? 'text-muted' : 'font-medium text-danger'}`}>
+          {valid ? `Dura ${formatDuration(dur)}` : 'La hora de fin debe ser después de la de inicio'}
+        </p>
+      </div>
 
       {/* Salón de este horario */}
       {b.showRoom ? (
-        <div className="animate-enter mt-3 flex items-center gap-2">
+        <div className="animate-enter mt-2 flex items-center gap-2">
           <MapPin className="size-4 shrink-0 text-muted" aria-hidden />
           <Input value={b.room} onChange={(e) => onPatch({ room: e.target.value })} placeholder="Salón de este horario" aria-label="Salón de este horario" autoComplete="off" />
           <IconButton type="button" icon={X} label="Usar el salón de la materia" onClick={() => onPatch({ showRoom: false, room: '' })} className="size-9" />
         </div>
       ) : (
-        <button type="button" onClick={() => onPatch({ showRoom: true })} className="mt-3 flex items-center gap-1.5 px-0.5 text-[13px] font-medium text-muted hover:text-brand">
+        <button type="button" onClick={() => onPatch({ showRoom: true })} className="mt-1 flex items-center gap-1.5 px-0.5 text-[13px] font-medium text-muted hover:text-brand">
           <MapPin className="size-3.5" aria-hidden />
           {defaultRoom.trim() ? `Salón: ${defaultRoom.trim()} · cambiar para este horario` : 'Salón distinto para este horario'}
         </button>
@@ -518,7 +533,7 @@ function BlockEditor({
 
 /** Mini semana: muestra cómo queda la materia junto a las demás */
 function WeekPreview({ blocks, color, others }: { blocks: Block[]; color: string; others: ClassSession[] }) {
-  const mine = blocks.flatMap((b) => (b.start && b.end && toMinutes(b.end) > toMinutes(b.start) ? b.days.map((d) => ({ d, s: toMinutes(b.start), e: toMinutes(b.end) })) : []))
+  const mine = blocks.flatMap((b) => (toMinutes(b.end) > toMinutes(b.start) ? b.days.map((d) => ({ d, s: toMinutes(b.start), e: toMinutes(b.end) })) : []))
   const rest = others.map((o) => ({ d: o.weekday, s: toMinutes(o.start_time), e: toMinutes(o.end_time) }))
   const all = [...mine, ...rest]
   const days = [1, 2, 3, 4, 5, ...(all.some((x) => x.d === 6) ? [6] : []), ...(all.some((x) => x.d === 7) ? [7] : [])]
