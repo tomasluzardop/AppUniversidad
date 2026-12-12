@@ -1,6 +1,6 @@
 import { MapPin } from 'lucide-react'
 import { SubjectIcon } from '../lib/icons'
-import { formatTime, nowMinutes, toMinutes } from '../lib/time'
+import { clock, formatTime, nowMinutes, period, toMinutes } from '../lib/time'
 import type { ClassSession, Subject } from '../lib/types'
 
 export interface ClassItem {
@@ -42,25 +42,25 @@ export function ClassList({ items, now, onSelect }: { items: ClassItem[]; now?: 
                 onSelect ? 'hover:bg-bg' : ''
               }`}
             >
-              <div className={`tabular w-12 shrink-0 text-[13px] leading-tight ${isPast ? 'text-faint' : ''}`}>
-                <div className="font-semibold text-ink">{formatTime(session.start_time)}</div>
-                <div className="text-muted">{formatTime(session.end_time)}</div>
+              <div className={`tabular w-[66px] shrink-0 leading-tight ${isPast ? 'opacity-55' : ''}`}>
+                <div className="text-[14px] font-semibold whitespace-nowrap text-ink">
+                  {clock(session.start_time)} <span className="text-[11px] font-medium text-muted">{period(session.start_time)}</span>
+                </div>
+                <div className="mt-0.5 text-[12px] whitespace-nowrap text-muted">{formatTime(session.end_time)}</div>
               </div>
               <SubjectIcon subject={subject} size="md" className={isPast ? 'opacity-45' : ''} />
               <div className={`min-w-0 flex-1 ${isPast ? 'opacity-55' : ''}`}>
-                <div className="flex items-center gap-2">
-                  <span className="truncate text-[15px] font-medium text-ink">{subject.name}</span>
-                  {isNow && (
-                    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-brand px-2 py-0.5 text-[11px] font-semibold text-white">
-                      <span className="size-1.5 rounded-full bg-mint" />
-                      Ahora
-                    </span>
-                  )}
-                </div>
+                {isNow && (
+                  <span className="mb-1 inline-flex items-center gap-1.5 rounded-full bg-brand px-2 py-0.5 text-[11px] font-semibold text-white">
+                    <span className="size-1.5 rounded-full bg-mint" />
+                    Ahora
+                  </span>
+                )}
+                <span className="line-clamp-2 text-[15px] leading-snug font-medium text-ink">{subject.name}</span>
                 {(room || subject.professor) && (
-                  <div className="mt-0.5 flex items-center gap-1 truncate text-[13px] text-muted">
+                  <div className="mt-0.5 flex min-w-0 items-center gap-1 text-[13px] text-muted">
                     {room && <MapPin className="size-3 shrink-0" aria-hidden />}
-                    {[room, subject.professor].filter(Boolean).join(' · ')}
+                    <span className="truncate">{[room, subject.professor].filter(Boolean).join(' · ')}</span>
                   </div>
                 )}
               </div>

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useSemesters } from '../lib/semester'
 
@@ -13,6 +14,11 @@ export function Planner() {
   const { active } = useSemesters()
   const sub = pathname.split('/')[2] ?? 'horario'
   const idx = Math.max(0, TABS.findIndex((t) => t.to === sub))
+
+  // Dirección del cambio de pestaña (para deslizar hacia el lado correcto)
+  const [last, setLast] = useState({ idx, dir: 0 })
+  if (last.idx !== idx) setLast({ idx, dir: idx > last.idx ? 1 : -1 })
+  const slide = last.dir === 1 ? 'animate-slide-left' : last.dir === -1 ? 'animate-slide-right' : 'animate-fade'
 
   return (
     <>
@@ -48,7 +54,7 @@ export function Planner() {
         </nav>
       </header>
 
-      <div key={sub} className="animate-fade">
+      <div key={sub} className={slide}>
         <Outlet />
       </div>
     </>

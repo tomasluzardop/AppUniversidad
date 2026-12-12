@@ -7,7 +7,7 @@ import { tint } from '../lib/colors'
 import { iconFor, SubjectIcon } from '../lib/icons'
 import { dayLabel, formatDuration, inTime } from '../lib/schedule'
 import { useSemesters } from '../lib/semester'
-import { formatTime, nowMinutes, todayWeekday, toMinutes, WEEKDAYS, WEEKDAYS_SHORT } from '../lib/time'
+import { formatRange, formatTime, hourLabel, nowMinutes, todayWeekday, toMinutes, WEEKDAYS, WEEKDAYS_SHORT } from '../lib/time'
 import { useIsMobile } from '../lib/useMediaQuery'
 import { useNow } from '../lib/useNow'
 import { useSemesterData } from '../lib/useSemesterData'
@@ -70,7 +70,7 @@ function hourRange(items: ClassItem[]) {
 /** Línea dorada de la hora actual */
 function NowLine({ top, innerRef }: { top: number; innerRef?: Ref<HTMLDivElement> }) {
   return (
-    <div ref={innerRef} className="pointer-events-none absolute inset-x-0 z-10" style={{ top }} aria-hidden>
+    <div ref={innerRef} className="pointer-events-none absolute inset-x-0 z-0" style={{ top }} aria-hidden>
       <div className="absolute -top-[4px] -left-[4px] size-2.5 rounded-full bg-gold ring-2 ring-surface" />
       <div className="h-[2px] bg-gold" />
     </div>
@@ -113,7 +113,7 @@ function WeekGrid({
   const { startHour, endHour, hours } = hourRange(items)
   const showNow = days.includes(today) && nowMin >= startHour * 60 && nowMin <= endHour * 60
   const nowTop = ((nowMin - startHour * 60) / 60) * HOUR
-  const cols = `${mobile ? 28 : 56}px repeat(${days.length}, minmax(0, 1fr))`
+  const cols = `${mobile ? 34 : 64}px repeat(${days.length}, minmax(0, 1fr))`
   const nowRef = useRef<HTMLDivElement>(null)
   useScrollIntoView(nowRef, showNow)
 
@@ -154,7 +154,7 @@ function WeekGrid({
         <div>
           {hours.map((h) => (
             <div key={h} className="tabular relative text-right text-[10px] text-faint md:text-[11px]" style={{ height: HOUR }}>
-              <span className={`absolute right-1 md:right-3 ${h === startHour ? 'top-1' : '-top-[7px]'}`}>{mobile ? h : `${h}:00`}</span>
+              <span className={`absolute right-1 text-[9.5px] whitespace-nowrap md:right-3 md:text-[11px] ${h === startHour ? 'top-1' : '-top-[7px]'}`}>{hourLabel(h, mobile)}</span>
             </div>
           ))}
         </div>
@@ -179,7 +179,7 @@ function WeekGrid({
                 <button
                   key={item.session.id}
                   onClick={() => onSelect(item)}
-                  className={`pressable animate-pop absolute flex flex-col overflow-hidden rounded-[8px] border text-left ${live ? 'z-[5]' : ''}`}
+                  className={`pressable animate-pop absolute flex flex-col overflow-hidden rounded-[8px] border text-left ${live ? 'z-[5]' : 'z-[1]'}`}
                   style={{
                     top: top + 1.5,
                     height: height - 3,
@@ -195,14 +195,24 @@ function WeekGrid({
                   aria-label={`${item.subject.name}, ${WEEKDAYS[d - 1]} de ${formatTime(item.session.start_time)} a ${formatTime(item.session.end_time)}${room ? `, salón ${room}` : ''}`}
                 >
                   <span className="absolute inset-y-0 left-0 w-[3px]" style={{ background: t.accent }} />
-                  {mobile ? (
+                  {mobile && lanes > 1 ? (
+                    // Clases que se cruzan: columna muy angosta, solo el ícono (al tocar se ve todo)
+                    <span className="flex h-full w-full justify-center pt-1.5 pl-[3px]">
+                      <Icon className="size-3.5" strokeWidth={2.2} style={{ color: t.accent }} aria-hidden />
+                    </span>
+                  ) : mobile ? (
                     <span className="flex h-full min-h-0 w-full flex-col py-1 pr-1 pl-[6px]">
                       <span
-                        className="line-clamp-3 text-[10.5px] leading-[1.18] font-semibold hyphens-auto [overflow-wrap:anywhere]"
-                        style={{ WebkitLineClamp: Math.max(1, Math.floor((height - 12 - (room ? 14 : 0)) / 12.4)) }}
-                      >{item.subject.name}</span>
+                        className="line-clamp-3 text-[10.5px] leading-[1.18] font-semibold hyphens-auto [overflow-wrap:break-word]"
+                        style={{ WebkitLineClamp: Math.max(1, Math.floor((height - 12 - (room ? (room.length > 7 ? 26 : 14) : 0)) / 12.4)) }}
+                      >
+                        {item.subject.name}
+                      </span>
                       {room && (
-                        <span className="mt-auto truncate pt-0.5 text-[10px] leading-tight font-bold tracking-[-0.01em]" style={{ color: t.accent }}>
+                        <span
+                          className="mt-auto line-clamp-2 pt-0.5 text-[9.5px] leading-[1.15] font-bold tracking-[-0.01em] [overflow-wrap:anywhere]"
+                          style={{ color: t.accent }}
+                        >
                           {room}
                         </span>
                       )}
@@ -214,7 +224,7 @@ function WeekGrid({
                         <span className="line-clamp-2 min-w-0 text-[12.5px] leading-[1.25] font-semibold hyphens-auto [overflow-wrap:anywhere]">{item.subject.name}</span>
                       </span>
                       <span className="tabular mt-0.5 block text-[11px] opacity-80">
-                        {formatTime(item.session.start_time)} – {formatTime(item.session.end_time)}
+                        {formatRange(item.session.start_time, item.session.end_time)}
                       </span>
                       {room && height > 58 && (
                         <span className="mt-auto flex items-center gap-1 truncate text-[11px] font-semibold" style={{ color: t.accent }}>
@@ -332,11 +342,11 @@ function DayView({
               <p className="mt-1 text-sm text-muted">{mobile ? 'Desliza para ver otros días.' : 'Escoge otro día arriba.'}</p>
             </div>
           ) : (
-            <div className="relative grid rounded-xl border border-line bg-surface shadow-xs" style={{ gridTemplateColumns: `${mobile ? 40 : 56}px 1fr` }}>
+            <div className="relative grid rounded-xl border border-line bg-surface shadow-xs" style={{ gridTemplateColumns: `${mobile ? 50 : 64}px 1fr` }}>
               <div>
                 {hours.map((h) => (
                   <div key={h} className="tabular relative text-right text-[11px] text-faint" style={{ height: HOUR }}>
-                    <span className={`absolute right-2 md:right-3 ${h === startHour ? 'top-1' : '-top-[7px]'}`}>{h}:00</span>
+                    <span className={`absolute right-2 whitespace-nowrap md:right-3 ${h === startHour ? 'top-1' : '-top-[7px]'}`}>{hourLabel(h)}</span>
                   </div>
                 ))}
               </div>
@@ -357,7 +367,7 @@ function DayView({
                     <button
                       key={item.session.id}
                       onClick={() => onSelect(item)}
-                      className="pressable animate-enter absolute overflow-hidden rounded-[12px] border text-left"
+                      className="pressable animate-enter absolute z-[1] overflow-hidden rounded-[12px] border text-left"
                       style={{
                         top: top + 2,
                         height: height - 4,
@@ -376,7 +386,7 @@ function DayView({
                         <SubjectIcon subject={item.subject} size={height > 90 ? 'md' : 'sm'} className="bg-white/70!" />
                         <span className="flex min-w-0 flex-1 flex-col">
                           <span className="flex items-start justify-between gap-2">
-                            <span className="line-clamp-2 text-[15px] leading-snug font-semibold">{item.subject.name}</span>
+                            <span className={`text-[15px] leading-snug font-semibold ${height > 120 ? 'line-clamp-2' : 'line-clamp-1'}`}>{item.subject.name}</span>
                             {live && (
                               <span className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold text-white" style={{ background: t.accent }}>
                                 Ahora
@@ -384,17 +394,17 @@ function DayView({
                             )}
                           </span>
                           <span className="tabular mt-0.5 text-[13px] opacity-80">
-                            {formatTime(item.session.start_time)} – {formatTime(item.session.end_time)}
+                            {formatRange(item.session.start_time, item.session.end_time)}
                           </span>
                           {(room || item.subject.professor) && height > 80 && (
                             <span className="mt-auto flex min-w-0 items-center gap-3 pt-1 text-[13px]">
                               {room && (
-                                <span className="flex shrink-0 items-center gap-1 font-bold" style={{ color: t.accent }}>
-                                  <MapPin className="size-3.5" aria-hidden />
-                                  {room}
+                                <span className="flex min-w-0 items-center gap-1 font-bold" style={{ color: t.accent }}>
+                                  <MapPin className="size-3.5 shrink-0" aria-hidden />
+                                  <span className="truncate">{room}</span>
                                 </span>
                               )}
-                              {item.subject.professor && <span className="truncate opacity-75">{item.subject.professor}</span>}
+                              {item.subject.professor && (!room || room.length < 14) && <span className="min-w-0 truncate opacity-75">{item.subject.professor}</span>}
                             </span>
                           )}
                         </span>
@@ -511,7 +521,7 @@ export function Schedule() {
       </Toolbar>
       <ErrorNote message={error} />
 
-      <div key={view} className="animate-fade">
+      <div key={view} className={view === 'dia' ? 'animate-slide-left' : 'animate-slide-right'}>
         {view === 'dia' ? (
           <DayView items={items} days={days} now={now} day={currentDay} onDay={setDay} onSelect={setSelected} />
         ) : (
@@ -563,7 +573,7 @@ function ClassDetail({ item, all, now, onEdit }: { item: ClassItem; all: ClassIt
             <p className="text-[12px] font-semibold tracking-wide uppercase" style={{ color: t.accent }}>
               Salón
             </p>
-            <p className="mt-0.5 truncate text-[30px] leading-tight font-semibold tracking-[-0.02em]" style={{ color: t.color }}>
+            <p className={`mt-0.5 line-clamp-2 leading-tight font-semibold tracking-[-0.02em] [overflow-wrap:anywhere] ${(room ?? '').length > 12 ? 'text-[22px]' : 'text-[30px]'}`} style={{ color: t.color }}>
               {room ?? 'Sin salón'}
             </p>
           </div>
@@ -579,25 +589,25 @@ function ClassDetail({ item, all, now, onEdit }: { item: ClassItem; all: ClassIt
         )}
       </div>
 
-      <dl className="mt-5 space-y-3.5 text-[15px]">
-        <div className="flex items-center gap-3">
-          <Clock className="size-4 shrink-0 text-muted" aria-hidden />
+      <dl className="mt-5 space-y-3.5 text-[15px] leading-snug">
+        <div className="flex items-start gap-3">
+          <Clock className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
           <dt className="sr-only">Horario</dt>
           <dd className="tabular">
-            {WEEKDAYS[item.session.weekday - 1]}, {formatTime(item.session.start_time)} – {formatTime(item.session.end_time)}
+            {WEEKDAYS[item.session.weekday - 1]}, {formatRange(item.session.start_time, item.session.end_time)}
             <span className="text-muted"> · {formatDuration(e - s)}</span>
           </dd>
         </div>
         {item.subject.professor && (
-          <div className="flex items-center gap-3">
-            <User className="size-4 shrink-0 text-muted" aria-hidden />
+          <div className="flex items-start gap-3">
+            <User className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
             <dt className="sr-only">Profesor</dt>
             <dd>{item.subject.professor}</dd>
           </div>
         )}
         {item.subject.credits != null && (
-          <div className="flex items-center gap-3">
-            <GraduationCap className="size-4 shrink-0 text-muted" aria-hidden />
+          <div className="flex items-start gap-3">
+            <GraduationCap className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
             <dt className="sr-only">Créditos</dt>
             <dd>
               {item.subject.credits} {item.subject.credits === 1 ? 'crédito' : 'créditos'}

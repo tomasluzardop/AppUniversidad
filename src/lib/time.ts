@@ -12,10 +12,33 @@ export function toMinutes(t: string) {
   return h * 60 + (m || 0)
 }
 
-/** "07:30:00" → "7:30" */
-export function formatTime(t: string) {
+/* Horas en formato a. m. / p. m. (el que se usa en Colombia) */
+
+/** "14:05:00" → "2:05" */
+export function clock(t: string) {
   const [h, m] = t.split(':')
-  return `${Number(h)}:${m}`
+  return `${Number(h) % 12 || 12}:${m}`
+}
+
+/** "14:05" → "p. m." */
+export function period(t: string) {
+  return Number(t.split(':')[0]) < 12 ? 'a. m.' : 'p. m.'
+}
+
+/** "14:05:00" → "2:05 p. m." */
+export function formatTime(t: string) {
+  return `${clock(t)} ${period(t)}`
+}
+
+/** "2:00 – 3:20 p. m."; si cambia de a. m. a p. m.: "11:00 a. m. – 12:20 p. m." */
+export function formatRange(start: string, end: string) {
+  return period(start) === period(end) ? `${clock(start)} – ${formatTime(end)}` : `${formatTime(start)} – ${formatTime(end)}`
+}
+
+/** 14 → "2 p. m."; corto: "2 pm" (para columnas angostas) */
+export function hourLabel(h: number, short = false) {
+  const n = h % 12 || 12
+  return short ? `${n} ${h < 12 ? 'am' : 'pm'}` : `${n} ${h < 12 ? 'a. m.' : 'p. m.'}`
 }
 
 export function nowMinutes(d = new Date()) {

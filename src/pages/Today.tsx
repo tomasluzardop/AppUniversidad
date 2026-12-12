@@ -5,7 +5,7 @@ import { Button, Card, EmptyState, ErrorNote, SectionTitle, Skeleton } from '../
 import { useAuth } from '../lib/auth'
 import { SubjectIcon } from '../lib/icons'
 import { useSemesters } from '../lib/semester'
-import { formatTime, longToday, nowMinutes, todayWeekday, toMinutes, WEEKDAYS } from '../lib/time'
+import { formatRange, formatTime, longToday, nowMinutes, todayWeekday, toMinutes, WEEKDAYS } from '../lib/time'
 import type { ClassSession, Subject } from '../lib/types'
 import { useNow } from '../lib/useNow'
 import { useSemesterData } from '../lib/useSemesterData'
@@ -59,10 +59,10 @@ function Hero({ focus, now, stats }: { focus: ReturnType<typeof findFocus>; now:
       progress = (mins - s) / (e - s)
     } else if (focus.kind === 'next') {
       eyebrow = `Siguiente · ${inMinutes(s - mins)}`
-      meta = `${formatTime(item.session.start_time)} – ${formatTime(item.session.end_time)}`
+      meta = formatRange(item.session.start_time, item.session.end_time)
     } else {
       eyebrow = `Próxima clase · ${focus.tomorrow ? 'mañana' : WEEKDAYS[focus.weekday - 1].toLowerCase()}`
-      meta = `${formatTime(item.session.start_time)} – ${formatTime(item.session.end_time)}`
+      meta = formatRange(item.session.start_time, item.session.end_time)
     }
   }
   const room = item ? roomOf(item) : null
@@ -80,14 +80,14 @@ function Hero({ focus, now, stats }: { focus: ReturnType<typeof findFocus>; now:
             )}
             {eyebrow}
           </p>
-          <h2 className="mt-2 text-[26px] leading-tight font-semibold tracking-[-0.025em] md:text-[32px]">{title}</h2>
+          <h2 className="mt-2 line-clamp-3 text-[26px] leading-tight font-semibold tracking-[-0.025em] [overflow-wrap:anywhere] md:text-[32px]">{title}</h2>
           {(meta || room) && (
             <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-white/70">
               {meta && <span className="tabular">{meta}</span>}
               {room && (
-                <span className="inline-flex items-center gap-1">
-                  <MapPin className="size-3.5" aria-hidden />
-                  {room}
+                <span className="inline-flex min-w-0 items-center gap-1">
+                  <MapPin className="size-3.5 shrink-0" aria-hidden />
+                  <span className="truncate">{room}</span>
                 </span>
               )}
             </p>

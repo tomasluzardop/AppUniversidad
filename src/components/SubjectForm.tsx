@@ -5,7 +5,7 @@ import { nextColor, SUBJECT_COLORS, tint } from '../lib/colors'
 import { db } from '../lib/db'
 import { iconFor, SUBJECT_ICONS, SubjectIcon } from '../lib/icons'
 import { addMinutes, formatDays, formatDuration } from '../lib/schedule'
-import { toMinutes, WEEKDAYS } from '../lib/time'
+import { formatRange, toMinutes, WEEKDAYS } from '../lib/time'
 import type { ClassSession, Subject } from '../lib/types'
 import { Button, ErrorNote, Field, IconButton, Input, Sheet, SheetActions } from './ui'
 
@@ -54,12 +54,6 @@ function toBlocks(sessions: ClassSession[]): Block[] {
     }
   }
   return [...map.values()]
-}
-
-/** "14:00" → "2:00 p. m." */
-function format12(t: string) {
-  const [h, m] = t.split(':').map(Number)
-  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'a. m.' : 'p. m.'}`
 }
 
 /** Sugiere un ícono a partir del nombre mientras la persona no escoja uno */
@@ -411,7 +405,7 @@ function TimePicker({ value, onChange, label }: { value: string; onChange: (v: s
   const set = (hh: number, mm: number) => onChange(`${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`)
 
   return (
-    <div className="flex items-center gap-1.5" role="group" aria-label={label}>
+    <div className="flex shrink-0 items-center gap-1.5" role="group" aria-label={label}>
       <select value={h} onChange={(e) => set(Number(e.target.value), m)} aria-label={`${label}: hora`} className={`${selectClass} tabular w-[104px]`}>
         {HOURS.map((x) => (
           <option key={x} value={x}>
@@ -467,7 +461,7 @@ function BlockEditor({
               {valid && (
                 <span className="tabular">
                   {' · '}
-                  {format12(b.start)} – {format12(b.end)}
+                  {formatRange(b.start, b.end)}
                 </span>
               )}
             </>

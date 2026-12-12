@@ -8,7 +8,7 @@ import { db } from '../lib/db'
 import { SubjectIcon } from '../lib/icons'
 import { dayLabel, formatDays, formatDuration, groupByTime, nextSession, weeklyMinutes } from '../lib/schedule'
 import { useSemesters } from '../lib/semester'
-import { formatTime } from '../lib/time'
+import { formatRange, formatTime } from '../lib/time'
 import type { ClassSession, Subject } from '../lib/types'
 import { useNow } from '../lib/useNow'
 import { useSemesterData } from '../lib/useSemesterData'
@@ -191,7 +191,7 @@ function SubjectCard({ subject: s, sessions, now, index, onOpen }: { subject: Su
               <div key={`${g.start}${g.days.join()}`} className="flex items-center justify-between gap-3 text-[13px]">
                 <span className="font-medium text-ink-2">{formatDays(g.days)}</span>
                 <span className="tabular text-muted">
-                  {formatTime(g.start)} – {formatTime(g.end)}
+                  {formatRange(g.start, g.end)}
                 </span>
               </div>
             ))

@@ -1,5 +1,5 @@
 import { CalendarRange, House, LogOut, type LucideIcon } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { initials, useAuth } from '../lib/auth'
 import { useSemesters } from '../lib/semester'
@@ -11,6 +11,25 @@ const NAV: { to: string; label: string; icon: LucideIcon }[] = [
   { to: '/', label: 'Hoy', icon: House },
   { to: '/planner', label: 'Planner', icon: CalendarRange },
 ]
+
+/** Cuánto se ha bajado en la página (para el encabezado estilo iPhone) */
+function useScrollY() {
+  const [y, setY] = useState(0)
+  useEffect(() => {
+    let frame = 0
+    const onScroll = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => setY(window.scrollY))
+    }
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', onScroll)
+    }
+  }, [])
+  return y
+}
 
 function Avatar({ size = 'md' }: { size?: 'sm' | 'md' }) {
   const { name, email } = useAuth()
@@ -34,6 +53,8 @@ export function Layout() {
   const viewingArchived = active && current?.id !== active.id
   // Solo se anima al cambiar de sección (Hoy ↔ Planner), no entre pestañas
   const section = pathname.split('/')[1] || 'hoy'
+  const scrollY = useScrollY()
+  const sectionTitle = section === 'planner' ? 'Planner' : 'Hoy'
 
   return (
     <div className="min-h-dvh lg:flex">
@@ -89,11 +110,32 @@ export function Layout() {
 
       <div className="min-w-0 flex-1">
         {/* ─── Encabezado (celular) ─── */}
-        <header className="pt-safe sticky top-0 z-30 border-b border-line/70 bg-bg/85 backdrop-blur-xl lg:hidden">
-          <div className="flex h-14 items-center justify-between px-4">
+        <header
+          className={`pt-safe sticky top-0 z-30 border-b transition-[background-color,border-color] duration-200 lg:hidden ${
+            scrollY > 4 ? 'border-line/70 bg-bg/80 backdrop-blur-xl' : 'border-transparent bg-bg'
+          }`}
+        >
+          <div className="relative flex h-14 items-center justify-between px-4">
             <span className="flex items-center gap-2">
               <LogoMark className="size-7" />
-              <span className="text-[17px] font-semibold tracking-[-0.035em] text-brand">campus</span>
+              <span
+                className="text-[17px] font-semibold tracking-[-0.035em] text-brand transition-opacity duration-200"
+                style={{ opacity: scrollY > 56 ? 0 : 1 }}
+              >
+                campus
+              </span>
+            </span>
+            {/* Título compacto: aparece cuando el título grande sale de la pantalla */}
+            <span
+              aria-hidden
+              className="pointer-events-none absolute inset-x-0 text-center text-[16px] font-semibold tracking-[-0.01em] text-ink transition-[opacity,transform] duration-200"
+              style={{
+                opacity: scrollY > 56 ? 1 : 0,
+                transform: scrollY > 56 ? 'translateY(0)' : 'translateY(6px)',
+                transitionTimingFunction: 'var(--ease-out)',
+              }}
+            >
+              {sectionTitle}
             </span>
             <button onClick={() => setProfileOpen(true)} className="pressable rounded-full" aria-label="Mi cuenta">
               <Avatar size="sm" />
@@ -128,14 +170,19 @@ export function Layout() {
               to={to}
               end={to === '/'}
               className={({ isActive }) =>
-                `relative flex h-[58px] flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors duration-150 select-none ${
+                `pressable relative flex h-[58px] flex-col items-center justify-center gap-1 text-[11px] font-semibold select-none ${
                   isActive ? 'text-brand' : 'text-faint'
                 }`
               }
             >
               {({ isActive }) => (
                 <>
-                  <Icon className="size-[22px]" strokeWidth={isActive ? 2.2 : 1.8} aria-hidden />
+                  <Icon
+                    key={isActive ? 'on' : 'off'}
+                    className={`size-[22px] ${isActive ? 'animate-tab' : ''}`}
+                    strokeWidth={isActive ? 2.2 : 1.8}
+                    aria-hidden
+                  />
                   {label}
                 </>
               )}

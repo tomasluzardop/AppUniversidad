@@ -59,6 +59,7 @@
   --animate-shimmer: shimmer 1.4s ease-in-out infinite;
   --animate-slide-left: slide-left 240ms var(--ease-out) both;
   --animate-slide-right: slide-right 240ms var(--ease-out) both;
+  --animate-tab: tab-bounce 380ms var(--ease-out) both;
 }
 
 @keyframes enter {
@@ -75,6 +76,11 @@
 }
 @keyframes slide-right {
   from { opacity: 0; transform: translateX(-28px); }
+}
+@keyframes tab-bounce {
+  0% { transform: scale(0.82); }
+  55% { transform: scale(1.1); }
+  100% { transform: scale(1); }
 }
 @keyframes fade {
   from { opacity: 0; }
@@ -95,10 +101,9 @@ body,
   min-height: 100%;
 }
 
-/* Sensación de app: sin rebote de la página, sin zoom por doble toque,
+/* Sensación de app: rebote natural del iPhone, sin zoom por doble toque,
    sin desplazamiento lateral accidental */
 html {
-  overscroll-behavior-y: none;
   touch-action: manipulation;
   -webkit-text-size-adjust: 100%;
 }
@@ -186,6 +191,7 @@ textarea {
   @keyframes pop { from { opacity: 0; } }
   @keyframes slide-left { from { opacity: 0; } }
   @keyframes slide-right { from { opacity: 0; } }
+  @keyframes tab-bounce { from { opacity: 1; } }
 }
 
 /* Vaul (drawer móvil) */
