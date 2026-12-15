@@ -1,9 +1,10 @@
-import { Bell, CalendarRange, House, ListChecks, LogOut, NotebookPen, type LucideIcon } from 'lucide-react'
+import { Bell, CalendarRange, ChevronsLeft, ChevronsRight, House, ListChecks, LogOut, NotebookPen, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { initials, useAuth } from '../lib/auth'
 import { useSemesters } from '../lib/semester'
 import { isDemo } from '../lib/supabase'
+import { usePanel } from '../lib/usePanel'
 import { Logo, LogoMark } from './Logo'
 import { Notifications } from './Notifications'
 import { Button, Sheet } from './ui'
@@ -60,13 +61,33 @@ export function Layout() {
   const sectionTitle = section === 'planner' ? 'Planner' : section === 'pendientes' ? 'Pendientes' : section === 'cuaderno' ? 'Cuaderno' : 'Hoy'
   // Escribiendo en una página: la hoja ocupa toda la pantalla en el celular
   const writing = /^\/cuaderno\/[^/]+\/[^/]+/.test(pathname)
+  // Menú de la izquierda (computador): se puede esconder para tener la pantalla completa
+  const [menuOpen, setMenuOpen] = usePanel('campus:menu', true)
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === '\\') {
+        e.preventDefault()
+        setMenuOpen((o) => !o)
+      }
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [setMenuOpen])
 
   return (
     <div className="min-h-dvh lg:flex">
       {/* ─── Barra lateral (computador y tablet) ─── */}
-      <aside className="sticky top-0 hidden h-dvh w-[248px] shrink-0 flex-col border-r border-line bg-surface lg:flex">
-        <div className="px-6 pt-7 pb-8">
+      <aside className={`sticky top-0 hidden h-dvh w-[248px] shrink-0 flex-col border-r border-line bg-surface ${menuOpen ? 'animate-fade lg:flex' : ''}`}>
+        <div className="flex items-center justify-between pt-7 pr-3 pb-8 pl-6">
           <Logo />
+          <button
+            onClick={() => setMenuOpen(false)}
+            className="pressable inline-flex size-8 items-center justify-center rounded-md text-faint hover:bg-sunken hover:text-ink"
+            aria-label="Esconder menú"
+            title="Esconder menú (Cmd + \)"
+          >
+            <ChevronsLeft className="size-[18px]" strokeWidth={2} aria-hidden />
+          </button>
         </div>
         <nav className="flex flex-col gap-1 px-3" aria-label="Principal">
           {NAV.map(({ to, label, icon: Icon }) => (
@@ -120,6 +141,19 @@ export function Layout() {
           </div>
         </div>
       </aside>
+
+      {/* Menú escondido: botón para volver a abrirlo */}
+      {!menuOpen && (
+        <button
+          onClick={() => setMenuOpen(true)}
+          className="pressable animate-fade fixed top-2 left-2 z-40 hidden h-8 items-center gap-1 rounded-md pr-1.5 pl-1 text-faint hover:bg-sunken hover:text-ink lg:inline-flex"
+          aria-label="Mostrar menú"
+          title="Mostrar menú (Cmd + \)"
+        >
+          <LogoMark className="size-6" />
+          <ChevronsRight className="size-4" strokeWidth={2} aria-hidden />
+        </button>
+      )}
 
       <div className="min-w-0 flex-1">
         {/* ─── Encabezado (celular) ─── */}

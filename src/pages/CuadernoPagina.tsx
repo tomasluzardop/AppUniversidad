@@ -1,5 +1,5 @@
 import type { Editor, JSONContent } from '@tiptap/react'
-import { Check, ChevronLeft, CloudOff, Ellipsis, Pin, PinOff, Plus, Trash2 } from 'lucide-react'
+import { Check, ChevronLeft, ChevronsLeft, ChevronsRight, CloudOff, Ellipsis, Pin, PinOff, Plus, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -22,6 +22,7 @@ import {
 } from '../lib/pages'
 import { useSemesters } from '../lib/semester'
 import type { Page } from '../lib/types'
+import { usePanel } from '../lib/usePanel'
 import { useSemesterData } from '../lib/useSemesterData'
 
 type Status = 'saved' | 'saving' | 'offline' | 'error'
@@ -42,6 +43,8 @@ export function CuadernoPagina() {
   const [menu, setMenu] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [creating, setCreating] = useState(false)
+  // Lista de páginas a la izquierda (computador): se puede esconder para escribir a pantalla completa
+  const [pagesOpen, setPagesOpen] = usePanel('cuaderno:paginas', true)
 
   const editorRef = useRef<Editor | null>(null)
   /** Cambios que faltan por subir */
@@ -198,11 +201,21 @@ export function CuadernoPagina() {
   return (
     <div className="lg:flex lg:gap-10">
       {/* ─── Páginas de la materia (computador) ─── */}
-      <aside className="sticky top-10 hidden max-h-[calc(100dvh-80px)] w-56 shrink-0 flex-col lg:flex">
-        <Link to={`/cuaderno/${subjectId}`} className="mb-4 flex items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-sunken">
-          {subject && <SubjectIcon subject={subject} size="sm" />}
-          <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{subject?.name}</span>
-        </Link>
+      <aside className={`sticky top-10 hidden max-h-[calc(100dvh-80px)] w-56 shrink-0 flex-col ${pagesOpen ? 'animate-fade lg:flex' : ''}`}>
+        <div className="mb-4 flex items-center gap-1">
+          <Link to={`/cuaderno/${subjectId}`} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-sunken">
+            {subject && <SubjectIcon subject={subject} size="sm" />}
+            <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{subject?.name}</span>
+          </Link>
+          <button
+            onClick={() => setPagesOpen(false)}
+            className="flex size-8 shrink-0 items-center justify-center rounded-md text-faint hover:bg-sunken hover:text-ink"
+            aria-label="Esconder páginas"
+            title="Esconder páginas"
+          >
+            <ChevronsLeft className="size-[18px]" strokeWidth={2} aria-hidden />
+          </button>
+        </div>
         <button
           onClick={newPage}
           disabled={creating}
@@ -237,6 +250,17 @@ export function CuadernoPagina() {
               <ChevronLeft className="size-5 shrink-0" aria-hidden />
               <span className="truncate">{subject?.name ?? 'Cuaderno'}</span>
             </Link>
+            {!pagesOpen && (
+              <button
+                onClick={() => setPagesOpen(true)}
+                className="animate-fade hidden h-8 items-center gap-1.5 rounded-md pr-2.5 pl-1.5 text-[13px] font-medium text-muted hover:bg-sunken hover:text-ink lg:inline-flex"
+                title="Mostrar las páginas de la materia"
+              >
+                <ChevronsRight className="size-4" strokeWidth={2} aria-hidden />
+                {subject && <SubjectIcon subject={subject} size="sm" className="!size-5 !rounded-[6px]" />}
+                <span className="max-w-[220px] truncate">{subject?.name ?? 'Páginas'}</span>
+              </button>
+            )}
             <span className="flex-1" />
             <SaveStatus status={status} />
             <div className="relative">
