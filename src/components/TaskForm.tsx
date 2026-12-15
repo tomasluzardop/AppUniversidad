@@ -103,7 +103,7 @@ export function TaskForm({
 }: {
   open: boolean
   task: Task | null
-  defaults?: { subjectId?: string; date?: string }
+  defaults?: { subjectId?: string; date?: string; title?: string }
   subjects: Subject[]
   sessions: ClassSession[]
   now: Date
@@ -126,13 +126,13 @@ export function TaskForm({
   const [shown, setShown] = useState<Task | null>(task)
 
   // Al abrir, se llenan los campos (con el pendiente a editar, o en blanco)
-  const openKey = open ? `${task?.id ?? 'new'}|${defaults?.subjectId ?? ''}|${defaults?.date ?? ''}` : null
+  const openKey = open ? `${task?.id ?? 'new'}|${defaults?.subjectId ?? ''}|${defaults?.date ?? ''}|${defaults?.title ?? ''}` : null
   const [lastKey, setLastKey] = useState<string | null>(null)
   if (openKey !== lastKey) {
     setLastKey(openKey)
     if (open) {
       setShown(task)
-      setTitle(task?.title ?? '')
+      setTitle(task?.title ?? defaults?.title?.slice(0, 120) ?? '')
       setSubjectId(task?.subject_id ?? defaults?.subjectId ?? (subjects.length === 1 ? subjects[0].id : null))
       setKind(task?.kind ?? 'tarea')
       setDate(task?.due_date ?? defaults?.date ?? null)

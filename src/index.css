@@ -312,3 +312,48 @@ textarea {
 }
 .cuaderno-editor ::selection { background: color-mix(in srgb, var(--color-mint) 28%, transparent); }
 .cuaderno-editor .ProseMirror-gapcursor::after { border-top-color: var(--color-ink); }
+
+/* ─── Cuaderno 2B: tablas, fórmulas, enlaces, fotos ─── */
+.cuaderno-editor .tableWrapper { overflow-x: auto; margin: 0.9em 0; }
+.cuaderno-editor table.tabla { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: 15px; }
+.cuaderno-editor table.tabla td,
+.cuaderno-editor table.tabla th {
+  border: 1px solid var(--color-line-strong);
+  padding: 6px 10px;
+  vertical-align: top;
+  min-width: 80px;
+  position: relative;
+}
+.cuaderno-editor table.tabla th { background: color-mix(in srgb, var(--accent) 10%, white); font-weight: 600; text-align: left; }
+.cuaderno-editor table.tabla td > p,
+.cuaderno-editor table.tabla th > p { min-height: 1.4em; margin: 0; }
+.cuaderno-editor table.tabla .selectedCell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  pointer-events: none;
+}
+.cuaderno-editor .tiptap-mathematics-render { cursor: pointer; border-radius: 6px; }
+.cuaderno-editor .tiptap-mathematics-render:hover { background: var(--color-sunken); }
+.cuaderno-editor [data-type='block-math'] { display: block; margin: 0.8em 0; padding: 6px 0; text-align: center; overflow-x: auto; }
+.cuaderno-editor [data-type='inline-math'] { padding: 0 2px; }
+.cuaderno-editor .ProseMirror-selectednode .tiptap-mathematics-render,
+.cuaderno-editor .ProseMirror-selectednode.tiptap-mathematics-render { background: color-mix(in srgb, var(--accent) 14%, white); }
+.cuaderno-editor a.page-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px 0 4px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent) 12%, white);
+  color: var(--color-ink);
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+.cuaderno-editor a.page-link::before { content: '↗'; font-size: 0.8em; color: var(--color-muted); }
+.cuaderno-editor a.page-link:hover { background: color-mix(in srgb, var(--accent) 22%, white); }
+.cuaderno-editor a.page-link.ProseMirror-selectednode { outline: 2px solid var(--accent); }
+.cuaderno-editor td .is-empty::before,
+.cuaderno-editor th .is-empty::before { content: none; }

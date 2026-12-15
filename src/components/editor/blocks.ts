@@ -1,4 +1,5 @@
 import { Extension, Node, mergeAttributes, type Editor, type Range } from '@tiptap/react'
+import { PluginKey } from '@tiptap/pm/state'
 import Suggestion, { type SuggestionKeyDownProps, type SuggestionProps } from '@tiptap/suggestion'
 import {
   Heading1,
@@ -184,30 +185,44 @@ export const BLOCKS: BlockType[] = [
 
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
-export function filterBlocks(query: string) {
+export function filterBlocks(query: string, list: BlockType[] = BLOCKS) {
   const q = norm(query.trim())
-  if (!q) return BLOCKS
-  return BLOCKS.filter((b) => norm(`${b.label} ${b.keywords}`).includes(q))
+  if (!q) return list
+  // Primero los que empiezan con lo escrito (p. ej. "pend" → Pendiente antes que Checklist)
+  const rank = (b: BlockType) => (norm(b.label).startsWith(q) ? 0 : 1)
+  return list.filter((b) => norm(`${b.label} ${b.keywords}`).includes(q)).sort((x, y) => rank(x) - rank(y))
 }
 
 /** Bloque en el que está el cursor (para mostrarlo marcado en los menús) */
 export const activeBlock = (editor: Editor) => [...BLOCKS].reverse().find((b) => b.isActive?.(editor))
 
-/* ─── Menú "/" ─────────────────────────────────────────────── */
+/* ─── Menús que se abren escribiendo ("/" bloques, "@" páginas) ─── */
 
-export interface SlashState {
-  items: BlockType[]
+/** Opción de un menú flotante */
+export interface MenuEntry {
+  key: string
+  label: string
+  hint?: string
+  icon?: LucideIcon
+  /** Punto de color en vez de ícono (p. ej. la materia de una página) */
+  color?: string
+}
+
+export interface MenuState {
+  title: string
+  empty: string
+  items: MenuEntry[]
   index: number
   rect: DOMRect | null
-  pick: (b: BlockType) => void
+  pick: (i: number) => void
 }
 
 type Listener = () => void
-/** Estado del menú "/" compartido entre el editor y su ventanita en React */
-export function createSlashStore() {
-  let state: SlashState | null = null
+/** Estado de un menú flotante compartido entre el editor y su ventanita en React */
+export function createMenuStore() {
+  let state: MenuState | null = null
   const listeners = new Set<Listener>()
-  const set = (s: SlashState | null) => {
+  const set = (s: MenuState | null) => {
     state = s
     listeners.forEach((l) => l())
   }
@@ -220,43 +235,53 @@ export function createSlashStore() {
     },
   }
 }
-export type SlashStore = ReturnType<typeof createSlashStore>
+export type MenuStore = ReturnType<typeof createMenuStore>
 
-export function slashCommand(store: SlashStore) {
+/** Crea un menú que se abre al escribir `char` (con flechas, Enter y Esc) */
+function typedMenu<T extends MenuEntry>(opts: {
+  name: string
+  char: string
+  title: string
+  empty: string
+  store: MenuStore
+  items: (query: string) => T[]
+  command: (editor: Editor, range: Range, item: T) => void
+}) {
+  const { store } = opts
   return Extension.create({
-    name: 'slashCommand',
+    name: opts.name,
     addProseMirrorPlugins() {
       const editor = this.editor
-      let current: SuggestionProps<BlockType, BlockType> | null = null
-      const publish = (index = 0) => {
+      let current: SuggestionProps<T, T> | null = null
+      const publish = () => {
         if (!current) return store.set(null)
         const p = current
         store.set({
+          title: opts.title,
+          empty: opts.empty,
           items: p.items,
-          index: Math.min(index, Math.max(0, p.items.length - 1)),
+          index: 0,
           rect: p.clientRect?.() ?? null,
-          pick: (b) => p.command(b),
+          pick: (i) => p.items[i] && p.command(p.items[i]),
         })
       }
       return [
-        Suggestion<BlockType, BlockType>({
+        Suggestion<T, T>({
           editor,
-          char: '/',
+          pluginKey: new PluginKey(opts.name),
+          char: opts.char,
           startOfLine: false,
-          allowSpaces: false,
-          items: ({ query }) => filterBlocks(query),
-          command: ({ editor: e, range, props }: { editor: Editor; range: Range; props: BlockType }) => {
-            e.chain().focus().deleteRange(range).run()
-            props.apply(e)
-          },
+          allowSpaces: opts.char === '@',
+          items: ({ query }) => opts.items(query),
+          command: ({ editor: e, range, props }) => opts.command(e, range, props),
           render: () => ({
             onStart: (p) => {
               current = p
-              publish(0)
+              publish()
             },
             onUpdate: (p) => {
               current = p
-              publish(0)
+              publish()
             },
             onExit: () => {
               current = null
@@ -280,7 +305,7 @@ export function slashCommand(store: SlashStore) {
                 return true
               }
               if (event.key === 'Enter' || event.key === 'Tab') {
-                s.pick(s.items[s.index])
+                s.pick(s.index)
                 return true
               }
               return false
@@ -288,6 +313,78 @@ export function slashCommand(store: SlashStore) {
           }),
         }),
       ]
+    },
+  })
+}
+
+/** Menú "/" con todos los bloques */
+export function slashCommand(store: MenuStore, blocks: () => BlockType[]) {
+  return typedMenu<BlockType>({
+    name: 'slashCommand',
+    char: '/',
+    title: 'Bloques',
+    empty: 'No hay bloques con ese nombre',
+    store,
+    items: (q) => filterBlocks(q, blocks()),
+    command: (e, range, b) => {
+      e.chain().focus().deleteRange(range).run()
+      b.apply(e)
+    },
+  })
+}
+
+/* ─── Enlace a otra página ("@") ─────────────────────────── */
+
+export interface LinkablePage {
+  id: string
+  subjectId: string
+  title: string
+  subjectName: string
+  color: string
+}
+
+export const PageLink = Node.create({
+  name: 'pageLink',
+  group: 'inline',
+  inline: true,
+  atom: true,
+  selectable: true,
+  addAttributes: () => ({
+    id: { default: null },
+    subjectId: { default: null },
+    title: { default: '' },
+  }),
+  parseHTML: () => [{ tag: 'a[data-page-link]' }],
+  renderHTML: ({ node }) => [
+    'a',
+    { 'data-page-link': node.attrs.id, 'data-subject': node.attrs.subjectId, class: 'page-link', href: `/cuaderno/${node.attrs.subjectId}/${node.attrs.id}` },
+    node.attrs.title || 'Sin título',
+  ],
+  renderText: ({ node }) => node.attrs.title || 'Sin título',
+})
+
+export function pageLinkMenu(store: MenuStore, pages: () => LinkablePage[]) {
+  return typedMenu<MenuEntry & { page: LinkablePage }>({
+    name: 'pageLinkMenu',
+    char: '@',
+    title: 'Enlazar una página',
+    empty: 'No hay páginas con ese nombre',
+    store,
+    items: (q) => {
+      const query = norm(q.trim())
+      return pages()
+        .filter((p) => !query || norm(`${p.title} ${p.subjectName}`).includes(query))
+        .slice(0, 8)
+        .map((p) => ({ key: p.id, label: p.title || 'Sin título', hint: p.subjectName, color: p.color, page: p }))
+    },
+    command: (e, range, item) => {
+      e.chain()
+        .focus()
+        .insertContentAt(range, [
+          { type: 'pageLink', attrs: { id: item.page.id, subjectId: item.page.subjectId, title: item.page.title } },
+          { type: 'text', text: ' ' },
+        ])
+        .run()
     },
   })
 }

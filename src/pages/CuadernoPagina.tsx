@@ -4,8 +4,11 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { NoteEditor } from '../components/editor/NoteEditor'
+import { TaskForm, type TaskValues } from '../components/TaskForm'
 import { Button, ErrorNote, Sheet, SheetActions, Spinner } from '../components/ui'
 import { isoDate, longDate } from '../lib/dates'
+import { db } from '../lib/db'
+import { useNow } from '../lib/useNow'
 import { SubjectIcon } from '../lib/icons'
 import {
   clearDraft,
@@ -30,10 +33,22 @@ type Status = 'saved' | 'saving' | 'offline' | 'error'
 export function CuadernoPagina() {
   const { subjectId = '', pageId = '' } = useParams()
   const { active, loading: loadingSem } = useSemesters()
-  const { subjects, loading: loadingSubjects } = useSemesterData(active?.id)
+  const { subjects, sessions, loading: loadingSubjects } = useSemesterData(active?.id)
   const subject = subjects.find((s) => s.id === subjectId)
   const ids = useMemo(() => [subjectId], [subjectId])
   const { pages, setPages } = usePages(ids)
+  // Todas las páginas del semestre, para enlazarlas con "@"
+  const allIds = useMemo(() => subjects.map((s) => s.id), [subjects])
+  const { pages: allPages } = usePages(allIds)
+  const linkable = useMemo(() => {
+    const byId = new Map(subjects.map((s) => [s.id, s]))
+    return allPages
+      .filter((p) => byId.has(p.subject_id))
+      .map((p) => ({ id: p.id, subjectId: p.subject_id, title: p.title, subjectName: byId.get(p.subject_id)!.name, color: byId.get(p.subject_id)!.color }))
+  }, [allPages, subjects])
+  /** Texto que se va a volver Pendiente (null = cerrado) */
+  const [taskText, setTaskText] = useState<string | null>(null)
+  const now = useNow()
   const navigate = useNavigate()
 
   const [page, setPage] = useState<Page | null>(null)
@@ -327,12 +342,36 @@ export function CuadernoPagina() {
                 )}
               </p>
               <div className="lg:-ml-14 lg:pl-14">
-                <NoteEditor initial={page.content as JSONContent | null} accent={subject?.color ?? '#55B99B'} onChange={onChange} onReady={onReady} />
+                <NoteEditor
+                  initial={page.content as JSONContent | null}
+                  accent={subject?.color ?? '#55B99B'}
+                  pageId={page.id}
+                  pages={linkable}
+                  onChange={onChange}
+                  onReady={onReady}
+                  onMakeTask={setTaskText}
+                />
               </div>
             </div>
           )}
         </article>
       </div>
+
+      <TaskForm
+        open={taskText !== null}
+        task={null}
+        defaults={{ subjectId, title: taskText ?? '' }}
+        subjects={subjects}
+        sessions={sessions}
+        now={now}
+        onClose={() => setTaskText(null)}
+        onSave={async (v: TaskValues) => {
+          await db.insert('tasks', { ...v, done_at: null })
+          setTaskText(null)
+          toast.success('Pendiente creado', { description: v.title, action: { label: 'Ver', onClick: () => navigate('/pendientes') } })
+        }}
+        onDelete={() => setTaskText(null)}
+      />
 
       <Sheet open={confirmDelete} onClose={() => setConfirmDelete(false)} title="¿Eliminar esta página?" description="Se borra para siempre, con todo lo que escribiste.">
         <SheetActions>
