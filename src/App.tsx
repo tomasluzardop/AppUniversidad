@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Toaster } from 'sonner'
 import { Layout } from './components/Layout'
@@ -6,6 +7,8 @@ import { AuthProvider, useAuth } from './lib/auth'
 import { SemesterProvider } from './lib/semester'
 import { isDemo } from './lib/supabase'
 import { useIsMobile } from './lib/useMediaQuery'
+import { Cuaderno } from './pages/Cuaderno'
+import { CuadernoMateria } from './pages/CuadernoMateria'
 import { Login } from './pages/Login'
 import { Pendientes } from './pages/Pendientes'
 import { Planner } from './pages/Planner'
@@ -13,6 +16,9 @@ import { Schedule } from './pages/Schedule'
 import { Semesters } from './pages/Semesters'
 import { Subjects } from './pages/Subjects'
 import { Today } from './pages/Today'
+
+// El editor del cuaderno pesa bastante: se descarga solo al abrir una página
+const CuadernoPagina = lazy(() => import('./pages/CuadernoPagina').then((m) => ({ default: m.CuadernoPagina })))
 
 function Gate() {
   const { session } = useAuth()
@@ -41,6 +47,13 @@ function Gate() {
             <Route path="semestre" element={<Semesters />} />
           </Route>
           <Route path="pendientes" element={<Pendientes />} />
+          <Route path="cuaderno" element={<Cuaderno />} />
+          <Route path="cuaderno/:subjectId" element={<CuadernoMateria />} />
+          <Route path="cuaderno/:subjectId/:pageId" element={
+              <Suspense fallback={<div className="mx-auto mt-16 h-9 max-w-[720px] animate-pulse rounded-md bg-sunken" />}>
+                <CuadernoPagina />
+              </Suspense>
+            } />
           {/* Direcciones anteriores */}
           <Route path="horario" element={<Navigate to="/planner/horario" replace />} />
           <Route path="materias" element={<Navigate to="/planner/materias" replace />} />

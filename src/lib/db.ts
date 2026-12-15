@@ -65,6 +65,7 @@ const children: Partial<Record<Table, { table: Table; fk: string }[]>> = {
   subjects: [
     { table: 'class_sessions', fk: 'subject_id' },
     { table: 'tasks', fk: 'subject_id' },
+    { table: 'pages', fk: 'subject_id' },
   ],
 }
 

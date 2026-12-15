@@ -225,3 +225,90 @@ textarea {
 [data-vaul-drawer] {
   touch-action: none;
 }
+
+/* ─── Cuaderno: hoja de apuntes ─────────────────────────────── */
+.cuaderno-editor {
+  outline: none;
+  min-height: 55vh;
+  font-size: 16px;
+  line-height: 1.65;
+  color: var(--color-ink);
+  padding-bottom: 30vh; /* espacio para seguir escribiendo abajo */
+  -webkit-text-size-adjust: 100%;
+}
+.cuaderno-editor > * + * { margin-top: 0.35em; }
+.cuaderno-editor p { min-height: 1.65em; }
+.cuaderno-editor h1, .cuaderno-editor h2, .cuaderno-editor h3 { font-weight: 650; letter-spacing: -0.015em; line-height: 1.3; }
+.cuaderno-editor h1 { font-size: 1.75em; margin-top: 1.1em; }
+.cuaderno-editor h2 { font-size: 1.4em; margin-top: 1em; }
+.cuaderno-editor h3 { font-size: 1.15em; margin-top: 0.9em; }
+.cuaderno-editor > :first-child { margin-top: 0; }
+.cuaderno-editor strong { font-weight: 650; }
+.cuaderno-editor a { color: var(--color-mint-ink); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.cuaderno-editor mark { border-radius: 3px; padding: 0.05em 0.1em; color: inherit; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.cuaderno-editor code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.88em; background: var(--color-sunken); border-radius: 4px; padding: 0.12em 0.35em; color: var(--color-danger); }
+
+/* Listas */
+.cuaderno-editor ul, .cuaderno-editor ol { padding-left: 1.5em; }
+.cuaderno-editor ul { list-style: disc; }
+.cuaderno-editor ul ul { list-style: circle; }
+.cuaderno-editor ol { list-style: decimal; }
+.cuaderno-editor li { margin: 0.15em 0; }
+.cuaderno-editor li::marker { color: var(--color-muted); }
+.cuaderno-editor li > p { margin: 0; }
+
+/* Checklist */
+.cuaderno-editor ul[data-type='taskList'] { list-style: none; padding-left: 0.1em; }
+.cuaderno-editor ul[data-type='taskList'] li { display: flex; align-items: flex-start; gap: 0.6em; }
+.cuaderno-editor ul[data-type='taskList'] li > label { flex-shrink: 0; margin-top: 0.22em; user-select: none; }
+.cuaderno-editor ul[data-type='taskList'] li > div { flex: 1; min-width: 0; }
+.cuaderno-editor ul[data-type='taskList'] input[type='checkbox'] {
+  appearance: none; -webkit-appearance: none; width: 1.15em; height: 1.15em; margin: 0;
+  border: 1.75px solid var(--color-line-strong); border-radius: 5px; background: white; cursor: pointer;
+  display: grid; place-content: center; transition: background-color 150ms, border-color 150ms;
+}
+.cuaderno-editor ul[data-type='taskList'] input[type='checkbox']:checked { background: var(--color-mint); border-color: var(--color-mint); }
+.cuaderno-editor ul[data-type='taskList'] input[type='checkbox']:checked::after {
+  content: ''; width: 0.32em; height: 0.6em; border: solid white; border-width: 0 2px 2px 0; transform: translateY(-0.06em) rotate(45deg);
+}
+.cuaderno-editor ul[data-type='taskList'] li[data-checked='true'] > div { color: var(--color-faint); text-decoration: line-through; }
+
+/* Cita, recuadro, código, separador */
+.cuaderno-editor blockquote { border-left: 3px solid var(--accent, var(--color-mint)); padding: 0.1em 0 0.1em 1em; color: var(--color-ink-2); }
+.cuaderno-editor div[data-callout] {
+  background: color-mix(in srgb, var(--accent, var(--color-mint)) 10%, white);
+  border: 1px solid color-mix(in srgb, var(--accent, var(--color-mint)) 22%, white);
+  border-radius: 12px; padding: 0.75em 1em;
+}
+.cuaderno-editor pre {
+  background: #13241f; color: #e6efe9; border-radius: 10px; padding: 0.85em 1em; overflow-x: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.86em; line-height: 1.55;
+}
+.cuaderno-editor pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+.cuaderno-editor hr { border: none; border-top: 1.5px solid var(--color-line); margin: 1.2em 0; cursor: pointer; }
+.cuaderno-editor hr.ProseMirror-selectednode { border-top-color: var(--color-mint); }
+
+/* Desplegable */
+.cuaderno-editor .details { display: flex; gap: 0.25em; align-items: flex-start; }
+.cuaderno-editor .details > button {
+  flex-shrink: 0; width: 1.5em; height: 1.65em; display: flex; align-items: center; justify-content: center;
+  border-radius: 6px; color: var(--color-muted); cursor: pointer;
+}
+.cuaderno-editor .details > button:hover { background: var(--color-sunken); }
+.cuaderno-editor .details > button::before {
+  content: ''; width: 0; height: 0; border-style: solid; border-width: 0.3em 0 0.3em 0.48em;
+  border-color: transparent transparent transparent currentColor; transition: transform 160ms var(--ease-out);
+}
+.cuaderno-editor .details.is-open > button::before { transform: rotate(90deg); }
+.cuaderno-editor .details > div { flex: 1; min-width: 0; }
+.cuaderno-editor .details summary { font-weight: 550; list-style: none; }
+.cuaderno-editor .details summary::-webkit-details-marker { display: none; }
+.cuaderno-editor .details div[data-type='detailsContent'] { margin-top: 0.2em; }
+.cuaderno-editor .details:not(.is-open) div[data-type='detailsContent'] { display: none; }
+
+/* Textos de ayuda en líneas vacías */
+.cuaderno-editor .is-empty::before {
+  content: attr(data-placeholder); float: left; height: 0; pointer-events: none; color: var(--color-faint);
+}
+.cuaderno-editor ::selection { background: color-mix(in srgb, var(--color-mint) 28%, transparent); }
+.cuaderno-editor .ProseMirror-gapcursor::after { border-top-color: var(--color-ink); }

@@ -1,4 +1,4 @@
-import { Bell, CalendarRange, House, ListChecks, LogOut, type LucideIcon } from 'lucide-react'
+import { Bell, CalendarRange, House, ListChecks, LogOut, NotebookPen, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { initials, useAuth } from '../lib/auth'
@@ -12,6 +12,7 @@ const NAV: { to: string; label: string; icon: LucideIcon }[] = [
   { to: '/', label: 'Hoy', icon: House },
   { to: '/planner', label: 'Planner', icon: CalendarRange },
   { to: '/pendientes', label: 'Pendientes', icon: ListChecks },
+  { to: '/cuaderno', label: 'Cuaderno', icon: NotebookPen },
 ]
 
 /** Cuánto se ha bajado en la página (para el encabezado estilo iPhone) */
@@ -56,7 +57,9 @@ export function Layout() {
   // Solo se anima al cambiar de sección (Hoy ↔ Planner), no entre pestañas
   const section = pathname.split('/')[1] || 'hoy'
   const scrollY = useScrollY()
-  const sectionTitle = section === 'planner' ? 'Planner' : section === 'pendientes' ? 'Pendientes' : 'Hoy'
+  const sectionTitle = section === 'planner' ? 'Planner' : section === 'pendientes' ? 'Pendientes' : section === 'cuaderno' ? 'Cuaderno' : 'Hoy'
+  // Escribiendo en una página: la hoja ocupa toda la pantalla en el celular
+  const writing = /^\/cuaderno\/[^/]+\/[^/]+/.test(pathname)
 
   return (
     <div className="min-h-dvh lg:flex">
@@ -121,7 +124,7 @@ export function Layout() {
       <div className="min-w-0 flex-1">
         {/* ─── Encabezado (celular) ─── */}
         <header
-          className={`pt-safe sticky top-0 z-30 border-b transition-[background-color,border-color] duration-200 lg:hidden ${
+          className={`pt-safe sticky top-0 z-30 border-b transition-[background-color,border-color] duration-200 lg:hidden ${writing ? 'hidden' : ''} ${
             scrollY > 4 ? 'border-line/70 bg-bg/80 backdrop-blur-xl' : 'border-transparent bg-bg'
           }`}
         >
@@ -166,14 +169,20 @@ export function Layout() {
           </div>
         )}
 
-        <main key={section} className="animate-page mx-auto max-w-[1080px] px-4 pt-6 pb-32 md:px-10 md:pt-10 lg:pb-14">
+        <main
+          key={section}
+          className={`mx-auto max-w-[1080px] px-4 md:px-10 ${writing ? 'pt-0 pb-10 md:pt-4 lg:pt-10' : 'animate-page pt-6 pb-32 md:pt-10 lg:pb-14'}`}
+        >
           <Outlet />
         </main>
       </div>
 
       {/* ─── Barra inferior (celular) ─── */}
-      <nav className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-line/70 bg-surface/90 backdrop-blur-xl lg:hidden" aria-label="Principal">
-        <div className="mx-auto grid max-w-md grid-cols-3">
+      <nav
+        className={`pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-line/70 bg-surface/90 backdrop-blur-xl lg:hidden ${writing ? 'hidden' : ''}`}
+        aria-label="Principal"
+      >
+        <div className="mx-auto grid max-w-md grid-cols-4">
           {NAV.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}

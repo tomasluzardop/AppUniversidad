@@ -8,12 +8,15 @@ export function useSemesterData(semesterId: string | null | undefined) {
   const [sessions, setSessions] = useState<ClassSession[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  /** Semestre cuyos datos ya están cargados (evita mostrar "sin materias" mientras cambia) */
+  const [loadedFor, setLoadedFor] = useState<string | null | undefined>(undefined)
 
   const reload = useCallback(async () => {
     if (!semesterId) {
       setSubjects([])
       setSessions([])
       setLoading(false)
+      setLoadedFor(semesterId ?? null)
       return
     }
     try {
@@ -28,6 +31,7 @@ export function useSemesterData(semesterId: string | null | undefined) {
       setError((e as Error).message)
     } finally {
       setLoading(false)
+      setLoadedFor(semesterId)
     }
   }, [semesterId])
 
@@ -36,5 +40,5 @@ export function useSemesterData(semesterId: string | null | undefined) {
     reload()
   }, [reload])
 
-  return { subjects, sessions, loading, error, reload }
+  return { subjects, sessions, loading: loading || loadedFor !== (semesterId ?? null), error, reload }
 }

@@ -53,11 +53,30 @@ export interface Task {
   created_at: string
 }
 
+/** Página del cuaderno de una materia */
+export interface Page {
+  id: string
+  user_id: string
+  subject_id: string
+  kind: 'texto' | 'lapiz'
+  title: string
+  /** Documento del editor (JSON); null = página vacía */
+  content: Record<string, unknown> | null
+  /** Texto plano, para buscar */
+  text: string
+  /** Primeras líneas, para la lista */
+  preview: string
+  pinned: boolean
+  created_at: string
+  updated_at: string
+}
+
 export interface TableTypes {
   semesters: Semester
   subjects: Subject
   class_sessions: ClassSession
   tasks: Task
+  pages: Page
 }
 
 export type Table = keyof TableTypes
