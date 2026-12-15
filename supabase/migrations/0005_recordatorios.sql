@@ -59,6 +59,10 @@ revoke all on public.push_subscriptions    from anon;
 revoke all on public.notification_settings from anon;
 revoke all on public.notification_log      from anon, authenticated;
 
+-- La función de recordatorios lee con el rol de servicio
+grant select, insert, update, delete on public.push_subscriptions, public.notification_settings, public.notification_log to service_role;
+grant select on public.tasks, public.semesters, public.subjects, public.class_sessions to service_role;
+
 -- ─── Revisión automática cada 5 minutos ──────────────────────
 -- Esta parte la corre aparte (con el secreto real) siguiendo las
 -- instrucciones; aquí queda como referencia, sin el secreto.
@@ -69,7 +73,7 @@ revoke all on public.notification_log      from anon, authenticated;
 --   'recordatorios-cada-5-min',
 --   '*/5 * * * *',
 --   $$ select net.http_post(
---        url := 'https://<proyecto>.supabase.co/functions/v1/recordatorios',
+--        url := 'https://<proyecto>.supabase.co/functions/v1/Recordatorios',
 --        headers := '{"Content-Type": "application/json", "x-cron-secret": "<SECRETO>"}'::jsonb,
 --        body := '{"action": "scan"}'::jsonb
 --      ) $$

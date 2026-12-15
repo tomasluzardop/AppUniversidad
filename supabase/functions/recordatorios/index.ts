@@ -1,5 +1,5 @@
 // Campus · Recordatorios
-// Función de Supabase (Edge Function) que envía las notificaciones.
+// Función de Supabase (Edge Function) "Recordatorios" que envía las notificaciones.
 //
 // - Cada 5 minutos la llama la base de datos (pg_cron) con { action: "scan" }
 //   y revisa a quién le toca un aviso: resumen del domingo, el día antes de un

@@ -99,7 +99,7 @@ export async function saveSettings(s: NotifSettings) {
 
 /** Pide a la nube que envíe ya una notificación de prueba a mis dispositivos */
 export async function sendTest() {
-  const { data, error } = await supabase!.functions.invoke('recordatorios', { body: { action: 'test' } })
+  const { data, error } = await supabase!.functions.invoke('Recordatorios', { body: { action: 'test' } })
   if (error) throw new Error('No se pudo enviar. Revisa que la función de recordatorios esté creada (paso 2).')
   return data as { devices: number; sent: number; errors: string[] }
 }
