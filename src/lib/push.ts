@@ -10,6 +10,7 @@ export interface NotifSettings {
   day_before_time: string
   class_enabled: boolean
   class_minutes: number
+  same_day_enabled: boolean
 }
 
 export const DEFAULT_SETTINGS: NotifSettings = {
@@ -19,6 +20,7 @@ export const DEFAULT_SETTINGS: NotifSettings = {
   day_before_time: '19:00',
   class_enabled: false,
   class_minutes: 15,
+  same_day_enabled: true,
 }
 
 /**
@@ -88,6 +90,7 @@ export async function loadSettings(): Promise<NotifSettings> {
     day_before_time: String(data.day_before_time).slice(0, 5),
     class_enabled: data.class_enabled,
     class_minutes: data.class_minutes,
+    same_day_enabled: data.same_day_enabled ?? true,
   }
 }
 

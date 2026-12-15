@@ -105,6 +105,7 @@ async function claim(userId: string, key: string) {
 /* ─── Contenido de los avisos ─────────────────────────────── */
 
 interface TaskRow {
+  id: string
   user_id: string
   title: string
   kind: 'examen' | 'quiz' | 'tarea'
@@ -160,6 +161,7 @@ interface Settings {
   day_before_time: string
   class_enabled: boolean
   class_minutes: number
+  same_day_enabled: boolean
   timezone: string
 }
 const DEFAULTS: Settings = {
@@ -169,7 +171,18 @@ const DEFAULTS: Settings = {
   day_before_time: '19:00',
   class_enabled: false,
   class_minutes: 15,
+  same_day_enabled: true,
   timezone: 'America/Bogota',
+}
+/** El aviso del mismo día llega hora y media antes */
+const SAME_DAY = 90
+/** 90 → "1 h 30 min", 60 → "1 hora", 25 → "25 min" */
+function fmtLeft(m: number) {
+  const r = Math.round(m / 5) * 5 || m
+  const h = Math.floor(r / 60)
+  const min = r % 60
+  if (!h) return `${min} min`
+  return min ? `${h} h ${min} min` : h === 1 ? '1 hora' : `${h} horas`
 }
 /** Cuánto tiempo después de la hora escogida todavía se envía (por si la revisión se atrasa) */
 const WINDOW = 4 * 60
@@ -187,7 +200,7 @@ async function loadData(userIds: string[]) {
     db.from('notification_settings').select('*').in('user_id', userIds),
     db
       .from('tasks')
-      .select('user_id, title, kind, due_date, due_time, subjects(name)')
+      .select('id, user_id, title, kind, due_date, due_time, subjects(name)')
       .in('user_id', userIds)
       .is('done_at', null)
       .gte('due_date', addDays(new Date().toISOString().slice(0, 10), -2))
@@ -244,6 +257,23 @@ async function scan() {
       if (due.length && (await claim(userId, `manana:${tomorrow}`)) && !weeklySent) {
         await send(mySubs, dayBeforeMessage(due))
         sent.push(`manana:${userId}`)
+      }
+    }
+
+    // El mismo día: hora y media antes de cada pendiente con hora
+    if (st.same_day_enabled) {
+      for (const t of myTasks.filter((x) => x.due_date === now.date && x.due_time)) {
+        const due = toMin(t.due_time!)
+        const left = due - now.minutes
+        if (left > 0 && left <= SAME_DAY && (await claim(userId, `hoy:${t.id}`))) {
+          await send(mySubs, {
+            title: `En ${fmtLeft(left)}: ${t.title}`,
+            body: [t.subjects?.name, `a las ${fmtTime(t.due_time!)}`].filter(Boolean).join(' · '),
+            url: '/pendientes',
+            tag: `hoy-${t.id}`,
+          })
+          sent.push(`hoy:${userId}`)
+        }
       }
     }
 

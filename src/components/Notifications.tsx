@@ -162,6 +162,12 @@ export function Notifications() {
         <Row title="El día antes" text="Un aviso con lo que tienes para mañana." on={settings.day_before_enabled} onChange={(v) => change({ day_before_enabled: v })}>
           <TimeField label="Hora" value={settings.day_before_time} onChange={(v) => change({ day_before_time: v })} open={openTime === 'day'} onToggle={() => setOpenTime((o) => (o === 'day' ? null : 'day'))} />
         </Row>
+        <Row
+          title="El mismo día"
+          text="Hora y media antes de que se venza un pendiente con hora."
+          on={settings.same_day_enabled}
+          onChange={(v) => change({ same_day_enabled: v })}
+        />
         <Row title="Antes de cada clase" text="Te avisa cuándo empieza y en qué salón." on={settings.class_enabled} onChange={(v) => change({ class_enabled: v })}>
           <div className="flex items-center justify-between gap-3">
             <span className="text-[13px] font-medium text-ink-2">Avisarme</span>
