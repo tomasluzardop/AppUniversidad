@@ -269,16 +269,21 @@ async function scan() {
 }
 
 /** Envía ya mismo un aviso (prueba, o el resumen / el día antes con datos reales) */
-async function sendNow(userIds: string[] | undefined, kind: string) {
+// Los títulos nunca dicen "Campus": el iPhone ya pone "from Campus" debajo.
+// El título dice de qué es el aviso.
+async function sendNow(userIds: string[] | undefined, kind: string, custom?: Payload) {
   const subs = await loadSubs(userIds)
   const ids = [...new Set(subs.map((s) => s.user_id))]
   if (!ids.length) return { devices: 0, sent: 0, errors: ['No hay dispositivos con notificaciones activadas.'] }
-  const data = kind === 'test' ? null : await loadData(ids)
+  const data = kind === 'test' || kind === 'custom' ? null : await loadData(ids)
   let sent = 0
   const errors: string[] = []
   for (const userId of ids) {
     const mySubs = subs.filter((s) => s.user_id === userId)
-    let payload: Payload = { title: 'Campus', body: 'Así te van a llegar los recordatorios. Todo listo.', url: '/', tag: 'prueba' }
+    let payload: Payload =
+      kind === 'custom' && custom
+        ? custom
+        : { title: 'Recordatorios activados', body: 'Así te van a llegar los recordatorios. Todo listo.', url: '/', tag: 'prueba' }
     if (data) {
       const now = local((data.settings.get(userId) ?? DEFAULTS).timezone)
       const myTasks = data.tasks.filter((t) => t.user_id === userId).sort(byDue)
@@ -307,7 +312,13 @@ Deno.serve(async (req) => {
     if (bySecret) {
       if (action === 'scan') return json(await scan())
       // Desde afuera (p. ej. "mándame un recordatorio"): a todos o a un usuario
-      return json(await sendNow(body.user_id ? [body.user_id] : undefined, body.kind ?? 'test'))
+      // Aviso con texto propio: { action: "test", kind: "custom", title, body }
+      const custom =
+        body.kind === 'custom' && typeof body.title === 'string' && body.title.trim()
+          ? { title: String(body.title).slice(0, 80), body: String(body.body ?? '').slice(0, 240), url: body.url ?? '/', tag: 'aviso' }
+          : undefined
+      if (body.kind === 'custom' && !custom) return json({ error: 'Falta el título' }, 400)
+      return json(await sendNow(body.user_id ? [body.user_id] : undefined, body.kind ?? 'test', custom))
     }
 
     // Desde la app: solo el propio estudiante, con su sesión
