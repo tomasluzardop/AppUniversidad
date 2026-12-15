@@ -1,7 +1,7 @@
 import { Check, Clock } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { relativeDay } from '../lib/dates'
-import { SubjectIcon } from '../lib/icons'
+import { tint } from '../lib/colors'
 import { kindLabel } from '../lib/tasks'
 import { formatTime } from '../lib/time'
 import type { Subject, Task, TaskKind } from '../lib/types'
@@ -83,32 +83,35 @@ export function TaskRow({
   }
 
   const exam = t.kind === 'examen'
-  // Primero cuándo (lo más importante), luego la materia, que se recorta si no cabe
+  // Primero la materia (en su color), luego cuándo
   const when = [showDate ? relativeDay(t.due_date, today) : null, t.due_time ? formatTime(t.due_time) : null].filter(Boolean).join(' · ')
 
   return (
     <div className={`flex items-center gap-3 ${compact ? 'px-3.5 py-2' : 'px-4 py-2.5'}`}>
       <CheckButton done={shownDone} late={late} onClick={toggle} label={shownDone ? `Desmarcar ${t.title}` : `Marcar ${t.title} como hecho`} />
       <button type="button" onClick={onOpen} disabled={!onOpen} className="flex min-w-0 flex-1 items-center gap-3 text-left disabled:cursor-default">
-        {subject && !compact && <SubjectIcon subject={subject} size="sm" className={shownDone ? 'opacity-50' : ''} />}
         <span className="min-w-0 flex-1">
+          {/* Materia: arriba, en su color, para que se vea de una */}
+          {subject && (
+            <span
+              className="flex min-w-0 items-center gap-1.5 text-[12px] leading-tight font-semibold"
+              style={{ color: shownDone ? 'var(--color-faint)' : tint(subject.color).color }}
+            >
+              <span className="size-1.5 shrink-0 rounded-full" style={{ background: subject.color, opacity: shownDone ? 0.5 : 1 }} aria-hidden />
+              <span className="truncate">{subject.name}</span>
+            </span>
+          )}
           <span
-            className={`line-clamp-2 text-[14.5px] leading-snug [overflow-wrap:anywhere] transition-colors duration-200 ${
+            className={`mt-0.5 line-clamp-2 text-[14.5px] leading-snug [overflow-wrap:anywhere] transition-colors duration-200 ${
               shownDone ? 'text-faint line-through decoration-faint/70' : exam ? 'font-semibold text-ink' : 'font-medium text-ink'
             }`}
           >
             {t.title}
           </span>
-          {(when || subject) && (
-            <span className="mt-0.5 flex min-w-0 items-center gap-1 text-[12.5px] text-muted">
-              {when && (
-                <span className={`flex shrink-0 items-center gap-1 ${late ? 'font-medium text-danger' : ''}`}>
-                  {late && <Clock className="size-3" aria-hidden />}
-                  {when}
-                </span>
-              )}
-              {when && subject && <span aria-hidden>·</span>}
-              {subject && <span className="truncate">{subject.name}</span>}
+          {when && (
+            <span className={`mt-0.5 flex items-center gap-1 text-[12.5px] ${late ? 'font-medium text-danger' : 'text-muted'}`}>
+              {late && <Clock className="size-3 shrink-0" aria-hidden />}
+              <span className="truncate">{when}</span>
             </span>
           )}
         </span>
