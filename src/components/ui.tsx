@@ -320,7 +320,7 @@ function Dialog({ open, onClose, title, description, children }: { open: boolean
 /** Fila de acciones al pie de un formulario */
 export function SheetActions({ children, start }: { children: ReactNode; start?: ReactNode }) {
   return (
-    <div className="sticky bottom-0 z-10 -mx-5 mt-6 flex items-center justify-between gap-2 border-t border-line bg-surface px-5 pt-3.5 pb-3 md:-mx-6 md:px-6 md:pb-0">
+    <div className="mt-8 flex items-center justify-between gap-2 border-t border-line pt-4">
       <div>{start}</div>
       <div className="flex gap-2">{children}</div>
     </div>

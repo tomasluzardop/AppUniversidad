@@ -7,6 +7,7 @@ import { iconFor, SUBJECT_ICONS, SubjectIcon } from '../lib/icons'
 import { addMinutes, formatDays, formatDuration } from '../lib/schedule'
 import { formatRange, toMinutes, WEEKDAYS } from '../lib/time'
 import type { ClassSession, Subject } from '../lib/types'
+import { TimeField } from './TimeWheel'
 import { Button, ErrorNote, Field, IconButton, Input, Sheet, SheetActions } from './ui'
 
 /* ─── Bloques de horario ──────────────────────────────────────
@@ -387,46 +388,6 @@ function Label({ children, hint }: { children: string; hint?: string }) {
   )
 }
 
-/* ─── Selector de hora ────────────────────────────────────────
-   Dos listas (hora y minutos). En el iPhone se abren como la
-   ruedita del sistema; nada se escribe a mano.                 */
-
-const selectClass =
-  'h-11 appearance-none rounded-md border border-line bg-surface pr-7 pl-3 text-ink shadow-xs outline-none transition-[border-color,box-shadow] duration-150 hover:border-line-strong focus:border-mint focus:ring-4 focus:ring-mint/15 md:h-10 bg-[url("data:image/svg+xml,%3Csvg%20xmlns=\'http://www.w3.org/2000/svg\'%20width=\'14\'%20height=\'14\'%20fill=\'none\'%20stroke=\'%236a7d75\'%20stroke-width=\'2\'%20stroke-linecap=\'round\'%20stroke-linejoin=\'round\'%3E%3Cpath%20d=\'m3.5%205.5%203.5%203.5%203.5-3.5\'/%3E%3C/svg%3E")] bg-[position:right_8px_center] bg-no-repeat'
-
-const HOURS = Array.from({ length: 24 }, (_, h) => h)
-const hourLabel = (h: number) => `${h % 12 || 12} ${h < 12 ? 'a. m.' : 'p. m.'}`
-
-function TimePicker({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
-  const [h, m] = value.split(':').map(Number)
-  const minutes = Array.from({ length: 12 }, (_, i) => i * 5)
-  if (!minutes.includes(m)) minutes.push(m)
-  minutes.sort((a, b) => a - b)
-  const set = (hh: number, mm: number) => onChange(`${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`)
-
-  return (
-    <div className="flex shrink-0 items-center gap-1.5" role="group" aria-label={label}>
-      <select value={h} onChange={(e) => set(Number(e.target.value), m)} aria-label={`${label}: hora`} className={`${selectClass} tabular w-[104px]`}>
-        {HOURS.map((x) => (
-          <option key={x} value={x}>
-            {hourLabel(x)}
-          </option>
-        ))}
-      </select>
-      <span className="font-semibold text-faint" aria-hidden>
-        :
-      </span>
-      <select value={m} onChange={(e) => set(h, Number(e.target.value))} aria-label={`${label}: minutos`} className={`${selectClass} tabular w-[72px]`}>
-        {minutes.map((x) => (
-          <option key={x} value={x}>
-            {String(x).padStart(2, '0')}
-          </option>
-        ))}
-      </select>
-    </div>
-  )
-}
-
 function BlockEditor({
   block: b,
   index,
@@ -448,6 +409,9 @@ function BlockEditor({
 }) {
   const dur = toMinutes(b.end) - toMinutes(b.start)
   const valid = dur > 0
+  // Solo una ruedita abierta a la vez
+  const [openField, setOpenField] = useState<'start' | 'end' | null>(null)
+  const toggle = (f: 'start' | 'end') => setOpenField((o) => (o === f ? null : f))
   // Si una clase vieja quedó en sábado o domingo, se muestra para poder quitarla
   const days = [...WEEK_DAYS, ...b.days.filter((d) => d > 5).sort()]
 
@@ -495,14 +459,8 @@ function BlockEditor({
 
       {/* Horas */}
       <div className="mt-4 space-y-2.5">
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-[13px] font-medium text-ink-2">Empieza</span>
-          <TimePicker label="Empieza" value={b.start} onChange={onStart} />
-        </div>
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-[13px] font-medium text-ink-2">Termina</span>
-          <TimePicker label="Termina" value={b.end} onChange={(end) => onPatch({ end })} />
-        </div>
+        <TimeField label="Empieza" value={b.start} onChange={onStart} open={openField === 'start'} onToggle={() => toggle('start')} />
+        <TimeField label="Termina" value={b.end} onChange={(end) => onPatch({ end })} open={openField === 'end'} onToggle={() => toggle('end')} />
         <p className={`text-right text-xs ${valid ? 'text-muted' : 'font-medium text-danger'}`}>
           {valid ? `Dura ${formatDuration(dur)}` : 'La hora de fin debe ser después de la de inicio'}
         </p>
