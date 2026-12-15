@@ -241,7 +241,7 @@ function SemesterForm({ open, editing, onClose }: { open: boolean; editing: Seme
         <Field label="Nombre">
           <Input required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} placeholder="Ej. 2027-1" />
         </Field>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
           <Field label="Inicio">
             <Input type="date" value={start} onChange={(e) => setStart(e.target.value)} />
           </Field>

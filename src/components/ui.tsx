@@ -84,7 +84,7 @@ const fieldClass =
 
 export function Field({ label, hint, children, className = '' }: { label: string; hint?: string; children: ReactNode; className?: string }) {
   return (
-    <label className={`block ${className}`}>
+    <label className={`block min-w-0 ${className}`}>
       <span className="mb-1.5 block text-[13px] font-medium text-ink-2">{label}</span>
       {children}
       {hint && <span className="mt-1.5 block text-xs text-muted">{hint}</span>}
@@ -229,7 +229,7 @@ export function Sheet({
           <Drawer.Overlay className="fixed inset-0 z-50 bg-ink/30" />
           <Drawer.Content className="fixed inset-x-0 bottom-0 z-50 flex max-h-[94dvh] flex-col rounded-t-[24px] bg-surface outline-none">
             <div className="mx-auto mt-2.5 mb-1 h-1 w-10 shrink-0 rounded-full bg-line-strong" aria-hidden />
-            <div className="pb-safe overflow-y-auto px-5 pt-3 pb-5">
+            <div className="pb-safe overflow-x-hidden overflow-y-auto overscroll-x-none px-5 pt-3 pb-5 [touch-action:pan-y]">
               <Drawer.Title className="text-lg font-semibold tracking-[-0.01em]">{title}</Drawer.Title>
               {description ? (
                 <Drawer.Description className="mt-1 text-sm text-muted">{description}</Drawer.Description>
