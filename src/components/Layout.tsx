@@ -1,10 +1,11 @@
-import { CalendarRange, House, ListChecks, LogOut, type LucideIcon } from 'lucide-react'
+import { Bell, CalendarRange, House, ListChecks, LogOut, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { initials, useAuth } from '../lib/auth'
 import { useSemesters } from '../lib/semester'
 import { isDemo } from '../lib/supabase'
 import { Logo, LogoMark } from './Logo'
+import { Notifications } from './Notifications'
 import { Button, Sheet } from './ui'
 
 const NAV: { to: string; label: string; icon: LucideIcon }[] = [
@@ -95,6 +96,14 @@ export function Layout() {
               <p className="truncate text-sm font-medium text-ink">{isDemo ? 'Modo demo' : name ?? 'Mi cuenta'}</p>
               <p className="truncate text-xs text-muted">{isDemo ? 'Datos solo en este navegador' : email}</p>
             </div>
+            <button
+              onClick={() => setProfileOpen(true)}
+              className="pressable inline-flex size-8 items-center justify-center rounded-md text-muted hover:bg-sunken hover:text-ink"
+              aria-label="Notificaciones"
+              title="Notificaciones"
+            >
+              <Bell className="size-4" aria-hidden />
+            </button>
             {!isDemo && (
               <button
                 onClick={signOut}
@@ -206,6 +215,8 @@ export function Layout() {
             Semestre actual: <b className="font-semibold text-ink">{current.name}</b>
           </p>
         )}
+        <h3 className="mt-7 mb-2.5 text-[13px] font-semibold text-ink-2">Notificaciones</h3>
+        <Notifications />
         {!isDemo && (
           <Button variant="secondary" icon={LogOut} className="mt-6 w-full" size="lg" onClick={signOut}>
             Cerrar sesión

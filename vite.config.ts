@@ -31,6 +31,8 @@ export default defineConfig({
       workbox: {
         navigateFallback: '/index.html',
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
+        // Recibe y muestra los recordatorios (notificaciones)
+        importScripts: ['/push-handler.js'],
       },
     }),
   ],
