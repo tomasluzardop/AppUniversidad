@@ -122,6 +122,8 @@ export function SubjectForm({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [lastKey, setLastKey] = useState<string | null>(null)
+  // La materia que se está mostrando; se conserva mientras la hoja se cierra
+  const [shown, setShown] = useState<Subject | null>(subject)
 
   const existing = subject ? sessions.filter((c) => c.subject_id === subject.id) : []
 
@@ -130,6 +132,7 @@ export function SubjectForm({
   if (formKey !== lastKey) {
     setLastKey(formKey)
     if (open) {
+      setShown(subject)
       setName(subject?.name ?? '')
       setColor(subject?.color ?? nextColor(subjects.map((s) => s.color)))
       setIcon(subject?.icon ?? null)
@@ -227,7 +230,7 @@ export function SubjectForm({
   }
 
   return (
-    <Sheet open={open} onClose={onClose} title={subject ? 'Editar materia' : 'Nueva materia'}>
+    <Sheet open={open} onClose={onClose} title={shown ? 'Editar materia' : 'Nueva materia'}>
       <form onSubmit={submit} className="space-y-7">
         {/* ── Nombre, ícono y color ── */}
         <section className="space-y-5">
@@ -360,8 +363,8 @@ export function SubjectForm({
         <ErrorNote message={error} />
         <SheetActions
           start={
-            subject && (
-              <Button type="button" variant="danger-ghost" icon={Trash2} onClick={() => onDelete(subject)}>
+            shown && (
+              <Button type="button" variant="danger-ghost" icon={Trash2} onClick={() => onDelete(shown)}>
                 Eliminar
               </Button>
             )
