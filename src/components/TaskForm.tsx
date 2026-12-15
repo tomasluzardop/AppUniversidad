@@ -1,6 +1,6 @@
 import { CalendarDays, ChevronLeft, ChevronRight, Clock, Plus, Trash2, X } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { addDays, daysBetween, isoDate, MONTHS, parseIso, shortDate, weekdayOf, weekStart } from '../lib/dates'
+import { addDays, isoDate, longDate, MONTHS, parseIso, shortDate, weekdayOf, weekStart } from '../lib/dates'
 import { SubjectIcon } from '../lib/icons'
 import { KINDS, upcomingClasses } from '../lib/tasks'
 import { formatTime } from '../lib/time'
@@ -11,13 +11,17 @@ import { Button, ErrorNote, Field, Input, Segmented, Sheet, SheetActions } from 
 
 export type TaskValues = Omit<NewRow<'tasks'>, 'done_at'>
 
-const inDays = (n: number) => (n === 0 ? 'Hoy' : n === 1 ? 'Mañana' : `En ${n} días`)
 const sameTime = (a: string | null, b: string | null) => (a ?? '').slice(0, 5) === (b ?? '').slice(0, 5)
 
 /* ─── Calendario pequeño (para "Otra fecha") ─────────────── */
 
 function MiniCalendar({ value, onChange, today, classDays }: { value: string | null; onChange: (d: string) => void; today: string; classDays: number[] }) {
   const [month, setMonth] = useState(() => (value ?? today).slice(0, 7) + '-01')
+  const [seen, setSeen] = useState(value)
+  if (value !== seen) {
+    setSeen(value)
+    if (value && value.slice(0, 7) !== month.slice(0, 7)) setMonth(value.slice(0, 7) + '-01')
+  }
   const first = parseIso(month)
   const start = weekStart(month)
   const days = Array.from({ length: 42 }, (_, i) => addDays(start, i))
@@ -28,7 +32,7 @@ function MiniCalendar({ value, onChange, today, classDays }: { value: string | n
   }
 
   return (
-    <div className="animate-enter mt-2 rounded-xl border border-line bg-surface p-3" data-vaul-no-drag>
+    <div className="rounded-xl border border-line bg-surface p-3" data-vaul-no-drag>
       <div className="mb-2 flex items-center justify-between">
         <button type="button" onClick={() => shift(-1)} className="pressable flex size-9 items-center justify-center rounded-md text-muted hover:bg-sunken" aria-label="Mes anterior">
           <ChevronLeft className="size-4" aria-hidden />
@@ -52,7 +56,7 @@ function MiniCalendar({ value, onChange, today, classDays }: { value: string | n
           const inMonth = d.slice(0, 7) === month.slice(0, 7)
           const selected = d === value
           const isToday = d === today
-          const hasClass = classDays.includes(weekdayOf(d))
+          const hasClass = classDays.includes(weekdayOf(d)) && d >= today
           return (
             <button
               key={d}
@@ -61,18 +65,23 @@ function MiniCalendar({ value, onChange, today, classDays }: { value: string | n
               aria-label={shortDate(d)}
               aria-pressed={selected}
               className={`tabular relative mx-auto flex size-9 flex-col items-center justify-center rounded-full text-[14px] select-none ${
-                selected ? 'bg-brand font-semibold text-white' : isToday ? 'font-bold text-brand' : inMonth ? (d < today ? 'text-faint' : 'text-ink') : 'text-line-strong'
-              } ${selected ? '' : 'hover:bg-sunken'}`}
+                selected
+                  ? 'bg-brand font-semibold text-white'
+                  : hasClass && inMonth
+                    ? 'bg-mint-soft font-semibold text-brand hover:bg-mint/25'
+                    : `${isToday ? 'font-bold text-brand' : inMonth ? (d < today ? 'text-faint' : 'text-ink') : 'text-line-strong'} hover:bg-sunken`
+              } ${isToday && !selected ? 'ring-[1.5px] ring-mint ring-inset' : ''}`}
             >
               {Number(d.slice(8))}
-              {hasClass && inMonth && <span className={`absolute bottom-1 size-1 rounded-full ${selected ? 'bg-white/80' : 'bg-mint'}`} aria-hidden />}
+
             </button>
           )
         })}
       </div>
       {classDays.length > 0 && (
-        <p className="mt-2 flex items-center gap-1.5 text-[11.5px] text-muted">
-          <span className="size-1 rounded-full bg-mint" aria-hidden /> Días con clase de esta materia
+        <p className="mt-2 flex items-center gap-2 text-[11.5px] text-muted">
+          <span className="size-3 shrink-0 rounded-full bg-mint-soft ring-1 ring-mint/50 ring-inset" aria-hidden />
+          Días con clase: al tocar uno, queda la hora de la clase
         </p>
       )}
     </div>
@@ -109,7 +118,6 @@ export function TaskForm({
   const [kind, setKind] = useState<TaskKind>('tarea')
   const [date, setDate] = useState<string | null>(null)
   const [time, setTime] = useState<string | null>(null)
-  const [otherDate, setOtherDate] = useState(false)
   const [timeOpen, setTimeOpen] = useState(false)
   const [tried, setTried] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -129,7 +137,6 @@ export function TaskForm({
       setKind(task?.kind ?? 'tarea')
       setDate(task?.due_date ?? defaults?.date ?? null)
       setTime(task?.due_time?.slice(0, 5) ?? null)
-      setOtherDate(!!(task || defaults?.date))
       setTimeOpen(false)
       setTried(false)
       setBusy(false)
@@ -138,9 +145,21 @@ export function TaskForm({
   }
 
   const subjectSessions = sessions.filter((s) => s.subject_id === subjectId)
-  const classes = subjectId ? upcomingClasses(subjectSessions, now) : []
-  const pickedClass = classes.find((c) => c.date === date && sameTime(c.start, time))
+  const next = subjectId ? upcomingClasses(subjectSessions, now, 1)[0] : undefined
   const classDays = [...new Set(subjectSessions.map((s) => s.weekday))]
+  /** Hora de inicio de la (primera) clase de esa materia ese día */
+  const classOn = (d: string) =>
+    subjectSessions
+      .filter((s) => s.weekday === weekdayOf(d))
+      .map((s) => s.start_time.slice(0, 5))
+      .sort()[0] ?? null
+
+  // Un día con clase queda a la hora de la clase; otro día, sin hora (se puede agregar)
+  const pickDate = (d: string) => {
+    setDate(d)
+    setTime(classOn(d))
+    setTimeOpen(false)
+  }
 
   const missing = !title.trim() ? 'Ponle un nombre al pendiente' : !subjectId ? 'Escoge la materia' : !date ? 'Escoge para cuándo es' : null
 
@@ -188,8 +207,8 @@ export function TaskForm({
                   onClick={() => {
                     if (s.id === subjectId) return
                     setSubjectId(s.id)
-                    // La fecha escogida de otra materia ya no aplica
-                    if (!otherDate) {
+                    // La fecha escogida con las clases de otra materia ya no aplica
+                    if (!task && !defaults?.date) {
                       setDate(null)
                       setTime(null)
                     }
@@ -218,56 +237,29 @@ export function TaskForm({
         <div className="mt-5">
           <span className="mb-1.5 block text-[13px] font-medium text-ink-2">¿Para cuándo?</span>
           {!subjectId ? (
-            <p className="rounded-lg bg-bg px-3.5 py-3 text-[13px] text-muted">Escoge la materia y te muestro sus próximas clases.</p>
+            <p className="rounded-lg bg-bg px-3.5 py-3 text-[13px] text-muted">Escoge la materia y te muestro el calendario con sus clases.</p>
           ) : (
             <>
-              {classes.length > 0 && (
-                <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label="Próximas clases">
-                  {classes.map((c, i) => {
-                    const on = !otherDate && pickedClass === c
-                    return (
-                      <button
-                        key={`${c.date}${c.start}`}
-                        type="button"
-                        role="radio"
-                        aria-checked={on}
-                        onClick={() => {
-                          setDate(c.date)
-                          setTime(c.start)
-                          setOtherDate(false)
-                          setTimeOpen(false)
-                        }}
-                        className={`pressable flex min-w-0 flex-col items-start rounded-[12px] px-3 py-2 text-left ring-1 ring-inset ${
-                          on ? 'bg-mint-soft ring-mint' : 'bg-surface ring-line hover:ring-line-strong'
-                        }`}
-                      >
-                        <span className={`text-[11px] font-semibold ${on ? 'text-mint-ink' : 'text-faint'}`}>{i === 0 ? 'Próxima clase' : inDays(daysBetween(today, c.date))}</span>
-                        <span className="tabular mt-0.5 truncate text-[14px] font-semibold text-ink">{shortDate(c.date)}</span>
-                        <span className="tabular text-[12.5px] text-muted">{formatTime(c.start)}</span>
-                      </button>
-                    )
-                  })}
-                </div>
+              {next && (
+                <button
+                  type="button"
+                  onClick={() => pickDate(next.date)}
+                  aria-pressed={date === next.date && sameTime(time, next.start)}
+                  className={`pressable mb-2 inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold ring-1 ring-inset ${
+                    date === next.date && sameTime(time, next.start) ? 'bg-mint-soft text-brand ring-mint' : 'bg-surface text-ink-2 ring-line hover:ring-line-strong'
+                  }`}
+                >
+                  <CalendarDays className="size-3.5" aria-hidden />
+                  Próxima clase · <span className="tabular font-medium">{shortDate(next.date)}</span>
+                </button>
               )}
-
-              <button
-                type="button"
-                onClick={() => {
-                  setOtherDate(true)
-                  if (pickedClass) {
-                    setTime(null)
-                  }
-                }}
-                aria-expanded={otherDate}
-                className={`pressable mt-1.5 flex h-11 w-full items-center gap-2 rounded-[12px] px-3.5 text-[14px] font-medium ring-1 ring-inset ${
-                  otherDate ? 'bg-mint-soft text-brand ring-mint' : 'bg-surface text-ink-2 ring-line hover:ring-line-strong'
-                }`}
-              >
-                <CalendarDays className="size-4" aria-hidden />
-                {otherDate && date ? <span className="tabular">{shortDate(date)}</span> : 'Otra fecha'}
-              </button>
-              {otherDate && <MiniCalendar value={date} onChange={setDate} today={today} classDays={classDays} />}
-              {classes.length === 0 && !otherDate && <p className="mt-1.5 text-xs text-muted">Esta materia no tiene horario todavía; escoge la fecha en el calendario.</p>}
+              <MiniCalendar value={date} onChange={pickDate} today={today} classDays={classDays} />
+              {date && (
+                <p className="mt-2 px-1 text-[13px] text-muted">
+                  <b className="font-semibold text-ink">{longDate(date)}</b>
+                  {classOn(date) ? ` · clase a las ${formatTime(classOn(date)!)}` : ''}
+                </p>
+              )}
             </>
           )}
         </div>
