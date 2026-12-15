@@ -217,7 +217,7 @@ function ListView({ tasks, today, rowProps, onNew }: { tasks: Task[]; today: str
             {g.label}
             <span className={`tabular rounded-full px-1.5 text-[11.5px] ${g.key === 'late' ? 'bg-danger-soft' : 'bg-sunken text-muted'}`}>{g.items.length}</span>
           </h2>
-          <Card className="divide-y divide-line">
+          <Card className="divide-y divide-line overflow-hidden">
             {g.items.map((t) => (
               <TaskRow key={t.id} {...rowProps(t)} showDate={g.key !== 'today' && g.key !== 'tomorrow'} />
             ))}
@@ -228,7 +228,7 @@ function ListView({ tasks, today, rowProps, onNew }: { tasks: Task[]; today: str
       {done.length > 0 && (
         <section>
           <h2 className="mb-2 px-1 text-[13px] font-semibold text-muted">Hechos</h2>
-          <Card className="divide-y divide-line bg-surface/60">
+          <Card className="divide-y divide-line overflow-hidden bg-surface/60">
             {done.map((t) => (
               <TaskRow key={t.id} {...rowProps(t)} />
             ))}
@@ -372,7 +372,7 @@ function WeekView({
             Nada para este día.
           </Card>
         ) : (
-          <Card className="divide-y divide-line">
+          <Card className="divide-y divide-line overflow-hidden">
             {dayTasks.map((t) => (
               <TaskRow key={t.id} {...rowProps(t)} showDate={false} />
             ))}

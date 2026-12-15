@@ -249,7 +249,7 @@ export function Today() {
           >
             Materias
           </SectionTitle>
-          <Card className="divide-y divide-line">
+          <Card className="divide-y divide-line overflow-hidden">
             {subjects.slice(0, 6).map((s) => (
               <div key={s.id} className="flex items-center gap-3 px-4 py-2.5">
                 <SubjectIcon subject={s} size="sm" />
@@ -282,7 +282,7 @@ function UpcomingTasks({ tasks, subjects, today, onToggle }: { tasks: Task[]; su
     )
   }
   return (
-    <Card className="divide-y divide-line">
+    <Card className="divide-y divide-line overflow-hidden">
       {open.slice(0, 5).map((t) => (
         <TaskRow key={t.id} task={t} subject={byId.get(t.subject_id)} today={today} compact onToggle={(d) => onToggle(t, d)} />
       ))}

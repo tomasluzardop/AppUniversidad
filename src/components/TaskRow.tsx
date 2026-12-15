@@ -2,6 +2,7 @@ import { Check, Clock } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { relativeDay } from '../lib/dates'
 import { tint } from '../lib/colors'
+import { iconFor } from '../lib/icons'
 import { kindLabel } from '../lib/tasks'
 import { formatTime } from '../lib/time'
 import type { Subject, Task, TaskKind } from '../lib/types'
@@ -86,37 +87,64 @@ export function TaskRow({
   // Primero la materia (en su color), luego cuándo
   const when = [showDate ? relativeDay(t.due_date, today) : null, t.due_time ? formatTime(t.due_time) : null].filter(Boolean).join(' · ')
 
+  const pad = compact ? 14 : 16
+  const Icon = iconFor(subject?.icon)
+  const colors = subject ? tint(subject.color) : null
+
   return (
-    <div className={`flex items-center gap-3 ${compact ? 'px-3.5 py-2' : 'px-4 py-2.5'}`}>
-      <CheckButton done={shownDone} late={late} onClick={toggle} label={shownDone ? `Desmarcar ${t.title}` : `Marcar ${t.title} como hecho`} />
-      <button type="button" onClick={onOpen} disabled={!onOpen} className="flex min-w-0 flex-1 items-center gap-3 text-left disabled:cursor-default">
-        <span className="min-w-0 flex-1">
-          {/* Materia: arriba, en su color, para que se vea de una */}
-          {subject && (
+    <div>
+      <div className={`flex items-center gap-3 ${compact ? 'px-3.5 pt-2.5 pb-3' : 'px-4 pt-3 pb-3.5'}`}>
+        <CheckButton done={shownDone} late={late} onClick={toggle} label={shownDone ? `Desmarcar ${t.title}` : `Marcar ${t.title} como hecho`} />
+        <button type="button" onClick={onOpen} disabled={!onOpen} className="flex min-w-0 flex-1 items-center gap-3 text-left disabled:cursor-default">
+          <span className="min-w-0 flex-1">
+            {/* Materia: arriba, en su color, para que se vea de una */}
+            {subject && (
+              <span className="block truncate text-[12px] leading-tight font-semibold" style={{ color: shownDone ? 'var(--color-faint)' : colors!.color }}>
+                {subject.name}
+              </span>
+            )}
             <span
-              className="flex min-w-0 items-center gap-1.5 text-[12px] leading-tight font-semibold"
-              style={{ color: shownDone ? 'var(--color-faint)' : tint(subject.color).color }}
+              className={`mt-0.5 line-clamp-2 text-[14.5px] leading-snug [overflow-wrap:anywhere] transition-colors duration-200 ${
+                shownDone ? 'text-faint line-through decoration-faint/70' : exam ? 'font-semibold text-ink' : 'font-medium text-ink'
+              }`}
             >
-              <span className="size-1.5 shrink-0 rounded-full" style={{ background: subject.color, opacity: shownDone ? 0.5 : 1 }} aria-hidden />
-              <span className="truncate">{subject.name}</span>
+              {t.title}
             </span>
-          )}
-          <span
-            className={`mt-0.5 line-clamp-2 text-[14.5px] leading-snug [overflow-wrap:anywhere] transition-colors duration-200 ${
-              shownDone ? 'text-faint line-through decoration-faint/70' : exam ? 'font-semibold text-ink' : 'font-medium text-ink'
-            }`}
-          >
-            {t.title}
           </span>
-          {when && (
-            <span className={`mt-0.5 flex items-center gap-1 text-[12.5px] ${late ? 'font-medium text-danger' : 'text-muted'}`}>
-              {late && <Clock className="size-3 shrink-0" aria-hidden />}
-              <span className="truncate">{when}</span>
-            </span>
-          )}
+          {!shownDone && <KindBadge kind={t.kind} />}
+        </button>
+      </div>
+
+      {/* Franja con el color de la materia: cuándo es, y el logo saliendo bajo el chulito */}
+      <div
+        className="relative flex h-8 items-center text-[12.5px] transition-colors duration-200"
+        style={{
+          paddingLeft: pad + 28 + 12,
+          background: shownDone || !colors ? 'var(--color-sunken)' : `color-mix(in srgb, ${subject!.color} 9%, white)`,
+          borderTop: `1px solid ${shownDone || !colors ? 'var(--color-line)' : `color-mix(in srgb, ${subject!.color} 16%, white)`}`,
+        }}
+      >
+        {subject && (
+          <span
+            className="absolute -top-3 flex size-6 items-center justify-center rounded-[8px] bg-surface shadow-xs ring-1"
+            style={{
+              left: pad + 2,
+              color: shownDone ? 'var(--color-faint)' : subject.color,
+              ['--tw-ring-color' as string]: shownDone ? 'var(--color-line)' : `color-mix(in srgb, ${subject.color} 28%, white)`,
+            }}
+            aria-hidden
+          >
+            <Icon className="size-3.5" strokeWidth={2} />
+          </span>
+        )}
+        <span
+          className={`flex min-w-0 items-center gap-1 ${late ? 'font-semibold text-danger' : 'font-medium'}`}
+          style={{ color: late ? undefined : shownDone || !colors ? 'var(--color-faint)' : colors.color }}
+        >
+          {late && <Clock className="size-3 shrink-0" aria-hidden />}
+          <span className="truncate">{when || 'Sin hora'}</span>
         </span>
-        {!shownDone && <KindBadge kind={t.kind} />}
-      </button>
+      </div>
     </div>
   )
 }
