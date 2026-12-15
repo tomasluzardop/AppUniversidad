@@ -60,6 +60,7 @@
   --animate-slide-left: slide-left 240ms var(--ease-out) both;
   --animate-slide-right: slide-right 240ms var(--ease-out) both;
   --animate-tab: tab-bounce 380ms var(--ease-out) both;
+  --animate-check: check-pop 320ms var(--ease-out) both;
 }
 
 @keyframes enter {
@@ -80,6 +81,11 @@
 @keyframes tab-bounce {
   0% { transform: scale(0.82); }
   55% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+@keyframes check-pop {
+  0% { transform: scale(0.6); }
+  55% { transform: scale(1.14); }
   100% { transform: scale(1); }
 }
 @keyframes fade {
@@ -192,6 +198,7 @@ textarea {
   @keyframes slide-left { from { opacity: 0; } }
   @keyframes slide-right { from { opacity: 0; } }
   @keyframes tab-bounce { from { opacity: 1; } }
+  @keyframes check-pop { from { opacity: 1; } }
 }
 
 /* Vaul (drawer móvil) */

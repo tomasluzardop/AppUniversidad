@@ -60,9 +60,12 @@ function supabaseDb(): Db {
 type AnyRow = { id: string } & Record<string, unknown>
 
 // Borrado en cascada, igual que en la base de datos real
-const children: Partial<Record<Table, { table: Table; fk: string }>> = {
-  semesters: { table: 'subjects', fk: 'semester_id' },
-  subjects: { table: 'class_sessions', fk: 'subject_id' },
+const children: Partial<Record<Table, { table: Table; fk: string }[]>> = {
+  semesters: [{ table: 'subjects', fk: 'semester_id' }],
+  subjects: [
+    { table: 'class_sessions', fk: 'subject_id' },
+    { table: 'tasks', fk: 'subject_id' },
+  ],
 }
 
 function read(table: Table): AnyRow[] {
@@ -83,8 +86,7 @@ function newId() {
 
 function localDb(): Db {
   const removeCascade = (table: Table, id: string) => {
-    const child = children[table]
-    if (child) {
+    for (const child of children[table] ?? []) {
       for (const r of read(child.table).filter((r) => r[child.fk] === id)) removeCascade(child.table, r.id)
     }
     write(table, read(table).filter((r) => r.id !== id))

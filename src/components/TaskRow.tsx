@@ -1,0 +1,119 @@
+import { Check, Clock } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { relativeDay } from '../lib/dates'
+import { SubjectIcon } from '../lib/icons'
+import { kindLabel } from '../lib/tasks'
+import { formatTime } from '../lib/time'
+import type { Subject, Task, TaskKind } from '../lib/types'
+
+const KIND_STYLE: Record<TaskKind, string> = {
+  examen: 'bg-gold-soft text-[#8a5a12] ring-gold/40',
+  quiz: 'bg-mint-soft text-mint-ink ring-mint/30',
+  tarea: 'bg-sunken text-muted ring-line',
+}
+
+export function KindBadge({ kind, className = '' }: { kind: TaskKind; className?: string }) {
+  return (
+    <span className={`inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-[11.5px] font-semibold ring-1 ring-inset ${KIND_STYLE[kind]} ${className}`}>
+      {kindLabel(kind)}
+    </span>
+  )
+}
+
+/** Chulito: se llena con un pequeño rebote al marcar */
+function CheckButton({ done, late, onClick, label }: { done: boolean; late: boolean; onClick: () => void; label: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={done}
+      aria-label={label}
+      className="group -m-2 flex size-11 shrink-0 items-center justify-center rounded-full select-none"
+    >
+      <span
+        key={done ? 'on' : 'off'}
+        className={`flex size-[22px] items-center justify-center rounded-full transition-[background-color,box-shadow] duration-150 ${
+          done
+            ? 'animate-check bg-mint text-white'
+            : `ring-[1.75px] ring-inset group-hover:bg-mint-soft ${late ? 'ring-danger/70' : 'ring-line-strong group-hover:ring-mint'}`
+        }`}
+      >
+        {done && <Check className="size-3.5" strokeWidth={3.2} aria-hidden />}
+      </span>
+    </button>
+  )
+}
+
+export function TaskRow({
+  task: t,
+  subject,
+  today,
+  showDate = true,
+  compact = false,
+  onToggle,
+  onOpen,
+}: {
+  task: Task
+  subject: Subject | undefined
+  today: string
+  showDate?: boolean
+  compact?: boolean
+  onToggle: (done: boolean) => void
+  onOpen?: () => void
+}) {
+  const done = !!t.done_at
+  // Al marcar, se ve el chulito un instante antes de que la fila se vaya a "Hechos"
+  const [checking, setChecking] = useState(false)
+  const timer = useRef<number | undefined>(undefined)
+  useEffect(() => () => clearTimeout(timer.current), [])
+  const shownDone = done || checking
+  const late = !done && t.due_date < today
+
+  const toggle = () => {
+    if (done) return onToggle(false)
+    if (checking) {
+      clearTimeout(timer.current)
+      return setChecking(false)
+    }
+    setChecking(true)
+    timer.current = window.setTimeout(() => {
+      setChecking(false)
+      onToggle(true)
+    }, 420)
+  }
+
+  const exam = t.kind === 'examen'
+  // Primero cuándo (lo más importante), luego la materia, que se recorta si no cabe
+  const when = [showDate ? relativeDay(t.due_date, today) : null, t.due_time ? formatTime(t.due_time) : null].filter(Boolean).join(' · ')
+
+  return (
+    <div className={`flex items-center gap-3 ${compact ? 'px-3.5 py-2' : 'px-4 py-2.5'}`}>
+      <CheckButton done={shownDone} late={late} onClick={toggle} label={shownDone ? `Desmarcar ${t.title}` : `Marcar ${t.title} como hecho`} />
+      <button type="button" onClick={onOpen} disabled={!onOpen} className="flex min-w-0 flex-1 items-center gap-3 text-left disabled:cursor-default">
+        {subject && !compact && <SubjectIcon subject={subject} size="sm" className={shownDone ? 'opacity-50' : ''} />}
+        <span className="min-w-0 flex-1">
+          <span
+            className={`line-clamp-2 text-[14.5px] leading-snug [overflow-wrap:anywhere] transition-colors duration-200 ${
+              shownDone ? 'text-faint line-through decoration-faint/70' : exam ? 'font-semibold text-ink' : 'font-medium text-ink'
+            }`}
+          >
+            {t.title}
+          </span>
+          {(when || subject) && (
+            <span className="mt-0.5 flex min-w-0 items-center gap-1 text-[12.5px] text-muted">
+              {when && (
+                <span className={`flex shrink-0 items-center gap-1 ${late ? 'font-medium text-danger' : ''}`}>
+                  {late && <Clock className="size-3" aria-hidden />}
+                  {when}
+                </span>
+              )}
+              {when && subject && <span aria-hidden>·</span>}
+              {subject && <span className="truncate">{subject.name}</span>}
+            </span>
+          )}
+        </span>
+        {!shownDone && <KindBadge kind={t.kind} />}
+      </button>
+    </div>
+  )
+}

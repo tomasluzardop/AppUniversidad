@@ -1,4 +1,8 @@
-import { ArrowRight, BookOpen, CalendarCheck, GraduationCap, MapPin } from 'lucide-react'
+import { ArrowRight, BookOpen, CalendarCheck, GraduationCap, ListChecks, MapPin } from 'lucide-react'
+import { toast } from 'sonner'
+import { TaskRow } from '../components/TaskRow'
+import { addDays, isoDate } from '../lib/dates'
+import { byDue, useTasks } from '../lib/tasks'
 import { Link } from 'react-router-dom'
 import { ClassList, joinSessions, roomOf, type ClassItem } from '../components/ClassList'
 import { Button, Card, EmptyState, ErrorNote, SectionTitle, Skeleton } from '../components/ui'
@@ -6,7 +10,7 @@ import { useAuth } from '../lib/auth'
 import { SubjectIcon } from '../lib/icons'
 import { useSemesters } from '../lib/semester'
 import { formatRange, formatTime, longToday, nowMinutes, todayWeekday, toMinutes, WEEKDAYS } from '../lib/time'
-import type { ClassSession, Subject } from '../lib/types'
+import type { ClassSession, Subject, Task } from '../lib/types'
 import { useNow } from '../lib/useNow'
 import { useSemesterData } from '../lib/useSemesterData'
 
@@ -120,6 +124,7 @@ export function Today() {
   const { name } = useAuth()
   const { active, loading: loadingSem } = useSemesters()
   const { subjects, sessions, loading, error } = useSemesterData(active?.id)
+  const { tasks, setDone } = useTasks(subjects.map((s) => s.id))
   const now = useNow()
 
   const firstName = name?.split(' ')[0]
@@ -216,6 +221,24 @@ export function Today() {
           )}
         </section>
 
+        <div className="space-y-8">
+        <section>
+          <SectionTitle
+            action={
+              <Link to="/pendientes" className="group inline-flex items-center gap-1 text-[13px] font-medium text-muted hover:text-brand">
+                Ver todos
+                <ArrowRight className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
+              </Link>
+            }
+          >
+            Pendientes
+          </SectionTitle>
+          <UpcomingTasks tasks={tasks} subjects={subjects} today={isoDate(now)} onToggle={(t, d) => {
+            setDone(t, d)
+            if (d) toast('Hecho', { description: t.title, action: { label: 'Deshacer', onClick: () => setDone(t, false) } })
+          }} />
+        </section>
+
         <section>
           <SectionTitle
             action={
@@ -236,7 +259,38 @@ export function Today() {
             ))}
           </Card>
         </section>
+        </div>
       </div>
     </>
+  )
+}
+
+/** Lo atrasado y lo de los próximos 7 días */
+function UpcomingTasks({ tasks, subjects, today, onToggle }: { tasks: Task[]; subjects: Subject[]; today: string; onToggle: (t: Task, done: boolean) => void }) {
+  const byId = new Map(subjects.map((s) => [s.id, s]))
+  const limit = addDays(today, 7)
+  const open = tasks.filter((t) => !t.done_at && t.due_date <= limit).sort(byDue)
+  const more = tasks.filter((t) => !t.done_at).length - Math.min(open.length, 5)
+  if (open.length === 0) {
+    return (
+      <Link to="/pendientes" className="pressable block">
+        <Card className="flex items-center gap-3 px-5 py-5 text-sm text-muted hover:border-line-strong">
+          <ListChecks className="size-5 text-mint" strokeWidth={1.75} aria-hidden />
+          Nada pendiente esta semana.
+        </Card>
+      </Link>
+    )
+  }
+  return (
+    <Card className="divide-y divide-line">
+      {open.slice(0, 5).map((t) => (
+        <TaskRow key={t.id} task={t} subject={byId.get(t.subject_id)} today={today} compact onToggle={(d) => onToggle(t, d)} />
+      ))}
+      {more > 0 && (
+        <Link to="/pendientes" className="block px-4 py-2.5 text-[13px] font-medium text-muted hover:text-brand">
+          {more} más
+        </Link>
+      )}
+    </Card>
   )
 }

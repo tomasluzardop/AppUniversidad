@@ -35,10 +35,29 @@ export interface ClassSession {
   created_at: string
 }
 
+export type TaskKind = 'examen' | 'quiz' | 'tarea'
+
+/** Pendiente: examen, quiz o tarea de una materia */
+export interface Task {
+  id: string
+  user_id: string
+  subject_id: string
+  title: string
+  kind: TaskKind
+  /** "YYYY-MM-DD" */
+  due_date: string
+  /** "HH:MM" o "HH:MM:SS"; null = sin hora */
+  due_time: string | null
+  /** Cuándo se marcó como hecho; null = pendiente */
+  done_at: string | null
+  created_at: string
+}
+
 export interface TableTypes {
   semesters: Semester
   subjects: Subject
   class_sessions: ClassSession
+  tasks: Task
 }
 
 export type Table = keyof TableTypes

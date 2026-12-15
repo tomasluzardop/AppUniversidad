@@ -1,4 +1,4 @@
-import { CalendarRange, House, LogOut, type LucideIcon } from 'lucide-react'
+import { CalendarRange, House, ListChecks, LogOut, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { initials, useAuth } from '../lib/auth'
@@ -10,6 +10,7 @@ import { Button, Sheet } from './ui'
 const NAV: { to: string; label: string; icon: LucideIcon }[] = [
   { to: '/', label: 'Hoy', icon: House },
   { to: '/planner', label: 'Planner', icon: CalendarRange },
+  { to: '/pendientes', label: 'Pendientes', icon: ListChecks },
 ]
 
 /** Cuánto se ha bajado en la página (para el encabezado estilo iPhone) */
@@ -54,7 +55,7 @@ export function Layout() {
   // Solo se anima al cambiar de sección (Hoy ↔ Planner), no entre pestañas
   const section = pathname.split('/')[1] || 'hoy'
   const scrollY = useScrollY()
-  const sectionTitle = section === 'planner' ? 'Planner' : 'Hoy'
+  const sectionTitle = section === 'planner' ? 'Planner' : section === 'pendientes' ? 'Pendientes' : 'Hoy'
 
   return (
     <div className="min-h-dvh lg:flex">
@@ -163,7 +164,7 @@ export function Layout() {
 
       {/* ─── Barra inferior (celular) ─── */}
       <nav className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-line/70 bg-surface/90 backdrop-blur-xl lg:hidden" aria-label="Principal">
-        <div className="mx-auto grid max-w-md grid-cols-2">
+        <div className="mx-auto grid max-w-md grid-cols-3">
           {NAV.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}

@@ -7,6 +7,7 @@ import { SemesterProvider } from './lib/semester'
 import { isDemo } from './lib/supabase'
 import { useIsMobile } from './lib/useMediaQuery'
 import { Login } from './pages/Login'
+import { Pendientes } from './pages/Pendientes'
 import { Planner } from './pages/Planner'
 import { Schedule } from './pages/Schedule'
 import { Semesters } from './pages/Semesters'
@@ -39,6 +40,7 @@ function Gate() {
             <Route path="materias" element={<Subjects />} />
             <Route path="semestre" element={<Semesters />} />
           </Route>
+          <Route path="pendientes" element={<Pendientes />} />
           {/* Direcciones anteriores */}
           <Route path="horario" element={<Navigate to="/planner/horario" replace />} />
           <Route path="materias" element={<Navigate to="/planner/materias" replace />} />
