@@ -128,7 +128,7 @@ export function Toolbar({ children, action }: { children?: ReactNode; action?: R
   return (
     <div className="mb-4 flex min-h-10 items-center justify-between gap-3 md:mb-5">
       <div className="min-w-0 text-sm text-muted">{children}</div>
-      {action}
+      {action && <div className="shrink-0">{action}</div>}
     </div>
   )
 }
@@ -183,7 +183,7 @@ export function Segmented<T extends string>({
 }) {
   const idx = options.findIndex((o) => o.value === value)
   return (
-    <div role="radiogroup" aria-label={label} className="relative inline-grid rounded-md bg-sunken p-0.5" style={{ gridTemplateColumns: `repeat(${options.length}, 1fr)` }}>
+    <div role="radiogroup" aria-label={label} className="relative inline-grid shrink-0 rounded-md bg-sunken p-0.5" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
       <span
         aria-hidden
         className="absolute inset-y-0.5 left-0.5 rounded-[10px] bg-surface shadow-sm transition-transform duration-200"
@@ -195,7 +195,7 @@ export function Segmented<T extends string>({
           role="radio"
           aria-checked={o.value === value}
           onClick={() => onChange(o.value)}
-          className={`relative z-10 h-9 px-4 text-[13px] font-semibold select-none md:h-8 md:px-3.5 transition-colors duration-150 ${o.value === value ? 'text-ink' : 'text-muted hover:text-ink-2'}`}
+          className={`relative z-10 h-9 px-4 text-[13px] font-semibold whitespace-nowrap select-none md:h-8 md:px-3.5 transition-colors duration-150 ${o.value === value ? 'text-ink' : 'text-muted hover:text-ink-2'}`}
         >
           {o.label}
         </button>

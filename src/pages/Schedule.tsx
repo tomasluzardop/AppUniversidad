@@ -7,7 +7,7 @@ import { tint } from '../lib/colors'
 import { iconFor, SubjectIcon } from '../lib/icons'
 import { dayLabel, formatDuration, inTime } from '../lib/schedule'
 import { useSemesters } from '../lib/semester'
-import { formatRange, formatTime, hourLabel, nowMinutes, todayWeekday, toMinutes, WEEKDAYS, WEEKDAYS_SHORT } from '../lib/time'
+import { clock, formatRange, formatTime, hourLabel, nowMinutes, todayWeekday, toMinutes, WEEKDAYS, WEEKDAYS_SHORT } from '../lib/time'
 import { useIsMobile } from '../lib/useMediaQuery'
 import { useNow } from '../lib/useNow'
 import { useSemesterData } from '../lib/useSemesterData'
@@ -363,6 +363,8 @@ function DayView({
                   const room = roomOf(item)
                   const status = statusOf(item, now)
                   const live = status === 'live'
+                  // Clases que se cruzan: columnas angostas, se muestra solo lo esencial
+                  const narrow = lanes > 1
                   return (
                     <button
                       key={item.session.id}
@@ -382,29 +384,36 @@ function DayView({
                       }}
                     >
                       <span className="absolute inset-y-0 left-0 w-1" style={{ background: t.accent }} />
-                      <span className="flex h-full gap-3 py-2.5 pr-3 pl-3.5">
-                        <SubjectIcon subject={item.subject} size={height > 90 ? 'md' : 'sm'} className="bg-white/70!" />
+                      <span className={`flex h-full ${narrow ? 'gap-2 py-2 pr-2 pl-3' : 'gap-3 py-2.5 pr-3 pl-3.5'}`}>
+                        {!narrow && <SubjectIcon subject={item.subject} size={height > 90 ? 'md' : 'sm'} className="bg-white/70!" />}
                         <span className="flex min-w-0 flex-1 flex-col">
                           <span className="flex items-start justify-between gap-2">
-                            <span className={`text-[15px] leading-snug font-semibold ${height > 120 ? 'line-clamp-2' : 'line-clamp-1'}`}>{item.subject.name}</span>
-                            {live && (
+                            <span
+                              lang="es"
+                              className={`leading-snug font-semibold hyphens-auto [overflow-wrap:anywhere] ${narrow ? 'text-[14px]' : 'text-[15px]'} ${
+                                height > 150 && narrow ? 'line-clamp-3' : height > 120 ? 'line-clamp-2' : 'line-clamp-1'
+                              }`}
+                            >
+                              {item.subject.name}
+                            </span>
+                            {live && !narrow && (
                               <span className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold text-white" style={{ background: t.accent }}>
                                 Ahora
                               </span>
                             )}
                           </span>
-                          <span className="tabular mt-0.5 text-[13px] opacity-80">
-                            {formatRange(item.session.start_time, item.session.end_time)}
+                          <span className={`tabular mt-0.5 truncate opacity-80 ${narrow ? 'text-[12px]' : 'text-[13px]'}`}>
+                            {narrow ? `${clock(item.session.start_time)} – ${clock(item.session.end_time)}` : formatRange(item.session.start_time, item.session.end_time)}
                           </span>
                           {(room || item.subject.professor) && height > 80 && (
-                            <span className="mt-auto flex min-w-0 items-center gap-3 pt-1 text-[13px]">
+                            <span className={`mt-auto flex min-w-0 items-center gap-3 pt-1 ${narrow ? 'text-[12px]' : 'text-[13px]'}`}>
                               {room && (
                                 <span className="flex min-w-0 items-center gap-1 font-bold" style={{ color: t.accent }}>
                                   <MapPin className="size-3.5 shrink-0" aria-hidden />
                                   <span className="truncate">{room}</span>
                                 </span>
                               )}
-                              {item.subject.professor && (!room || room.length < 14) && <span className="min-w-0 truncate opacity-75">{item.subject.professor}</span>}
+                              {item.subject.professor && !narrow && (!room || room.length < 14) && <span className="min-w-0 truncate opacity-75">{item.subject.professor}</span>}
                             </span>
                           )}
                         </span>
