@@ -199,7 +199,25 @@ export function Today() {
       <ErrorNote message={error} />
       <Hero focus={findFocus(sessions, subjects, now)} now={now} stats={stats} />
 
-      <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-8 md:mt-10 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-8 md:mt-10 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <section>
+          <SectionTitle
+            action={
+              <Link to="/pendientes" className="group inline-flex items-center gap-1 text-[13px] font-medium text-muted hover:text-brand">
+                Ver todos
+                <ArrowRight className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
+              </Link>
+            }
+          >
+            Pendientes
+          </SectionTitle>
+          <UpcomingTasks tasks={tasks} subjects={subjects} today={isoDate(now)} onToggle={(t, d) => {
+            setDone(t, d)
+            if (d) toast('Hecho', { description: t.title, action: { label: 'Deshacer', onClick: () => setDone(t, false) } })
+          }} />
+        </section>
+
+        <div className="space-y-8">
         <section>
           <SectionTitle
             action={
@@ -219,24 +237,6 @@ export function Today() {
           ) : (
             <ClassList items={today} now={now} />
           )}
-        </section>
-
-        <div className="space-y-8">
-        <section>
-          <SectionTitle
-            action={
-              <Link to="/pendientes" className="group inline-flex items-center gap-1 text-[13px] font-medium text-muted hover:text-brand">
-                Ver todos
-                <ArrowRight className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
-              </Link>
-            }
-          >
-            Pendientes
-          </SectionTitle>
-          <UpcomingTasks tasks={tasks} subjects={subjects} today={isoDate(now)} onToggle={(t, d) => {
-            setDone(t, d)
-            if (d) toast('Hecho', { description: t.title, action: { label: 'Deshacer', onClick: () => setDone(t, false) } })
-          }} />
         </section>
 
         <section>
