@@ -326,3 +326,26 @@ export function SheetActions({ children, start }: { children: ReactNode; start?:
     </div>
   )
 }
+
+/**
+ * Panel lateral (computador) que se abre y se cierra deslizándose:
+ * el ancho se anima y el contenido se desvanece y se corre un poco a la izquierda.
+ */
+export function SidePanel({ open, width, className = '', children }: { open: boolean; width: number; className?: string; children: ReactNode }) {
+  return (
+    <div
+      className="sticky top-0 hidden h-dvh shrink-0 overflow-hidden transition-[width] duration-[320ms] ease-[var(--ease-drawer)] motion-reduce:transition-none lg:block"
+      style={{ width: open ? width : 0 }}
+      inert={!open}
+    >
+      <aside
+        className={`flex h-full flex-col border-r border-line bg-bg transition-[opacity,translate] duration-[320ms] ease-[var(--ease-drawer)] motion-reduce:transition-none ${
+          open ? 'translate-x-0 opacity-100' : '-translate-x-4 opacity-0'
+        } ${className}`}
+        style={{ width }}
+      >
+        {children}
+      </aside>
+    </div>
+  )
+}

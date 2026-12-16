@@ -7,7 +7,7 @@ import { isDemo } from '../lib/supabase'
 import { usePanel } from '../lib/usePanel'
 import { Logo, LogoMark } from './Logo'
 import { Notifications } from './Notifications'
-import { Button, Sheet } from './ui'
+import { Button, Sheet, SidePanel } from './ui'
 
 const NAV: { to: string; label: string; icon: LucideIcon }[] = [
   { to: '/', label: 'Hoy', icon: House },
@@ -77,7 +77,7 @@ export function Layout() {
   return (
     <div className="min-h-dvh lg:flex">
       {/* ─── Barra lateral (computador y tablet) ─── */}
-      <aside className={`sticky top-0 hidden h-dvh w-[248px] shrink-0 flex-col border-r border-line bg-bg ${menuOpen ? 'animate-fade lg:flex' : ''}`}>
+      <SidePanel open={menuOpen} width={248}>
         <div className="flex items-center justify-between pt-7 pr-3 pb-8 pl-6">
           <Logo />
           <button
@@ -140,7 +140,7 @@ export function Layout() {
             )}
           </div>
         </div>
-      </aside>
+      </SidePanel>
 
       {/* Menú escondido: botón para volver a abrirlo */}
       {!menuOpen && (

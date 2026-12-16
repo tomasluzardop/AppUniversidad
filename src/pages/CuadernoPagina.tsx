@@ -5,7 +5,7 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { NoteEditor } from '../components/editor/NoteEditor'
 import { TaskForm, type TaskValues } from '../components/TaskForm'
-import { Button, ErrorNote, Sheet, SheetActions, Spinner } from '../components/ui'
+import { Button, ErrorNote, Sheet, SheetActions, SidePanel, Spinner } from '../components/ui'
 import { isoDate, longDate } from '../lib/dates'
 import { db } from '../lib/db'
 import { useNow } from '../lib/useNow'
@@ -216,7 +216,7 @@ export function CuadernoPagina() {
   return (
     <div className="lg:flex lg:min-h-dvh">
       {/* ─── Páginas de la materia (computador) ─── */}
-      <aside className={`sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line bg-bg px-3 pt-6 pb-4 ${pagesOpen ? 'animate-fade lg:flex' : ''}`}>
+      <SidePanel open={pagesOpen} width={240} className="px-3 pt-6 pb-4">
         <div className="mb-4 flex items-center gap-1">
           <Link to={`/cuaderno/${subjectId}`} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-line/50">
             {subject && <SubjectIcon subject={subject} size="sm" />}
@@ -254,7 +254,7 @@ export function CuadernoPagina() {
             </Link>
           ))}
         </nav>
-      </aside>
+      </SidePanel>
 
       <div className="min-w-0 flex-1 lg:px-10 lg:pt-8 lg:pb-12">
         {/* ─── Barra superior ─── */}
