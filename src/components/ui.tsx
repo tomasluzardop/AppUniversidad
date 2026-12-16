@@ -226,7 +226,7 @@ export function Sheet({
     return (
       <Drawer.Root open={open} onOpenChange={(o) => !o && onClose()} repositionInputs={false}>
         <Drawer.Portal>
-          <Drawer.Overlay className="fixed inset-0 z-50 bg-ink/30" />
+          <Drawer.Overlay className="fixed inset-0 z-50 bg-[#0b1118]/40" />
           <Drawer.Content className="fixed inset-x-0 bottom-0 z-50 flex max-h-[94dvh] flex-col rounded-t-[24px] bg-surface outline-none">
             <div className="mx-auto mt-2.5 mb-1 h-1 w-10 shrink-0 rounded-full bg-line-strong" aria-hidden />
             <div className="pb-safe overflow-x-hidden overflow-y-auto overscroll-x-none px-5 pt-3 pb-5 [touch-action:pan-y]">
@@ -290,7 +290,7 @@ function Dialog({ open, onClose, title, description, children }: { open: boolean
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center p-6" role="dialog" aria-modal="true" aria-label={title}>
       <div
-        className="absolute inset-0 bg-ink/25 transition-opacity duration-150"
+        className="absolute inset-0 bg-[#0b1118]/35 transition-opacity duration-150"
         style={{ opacity: closing ? 0 : 1, animation: closing ? undefined : 'fade 180ms ease both' }}
         onClick={onClose}
       />

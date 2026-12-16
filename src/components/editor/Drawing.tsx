@@ -131,24 +131,29 @@ function textBox(s: Stroke) {
   return { x: s.p[0], y: s.p[1], w: Math.max(fs, (s.txt?.length ?? 0) * fs * 0.56), h: fs * 1.25 }
 }
 
-function StrokeShape({ s }: { s: Stroke }) {
+/** La tinta negra se vuelve clara en modo oscuro; los demás colores se quedan igual */
+const paint = (c: string) => (c.toUpperCase() === '#202B38' || c.toUpperCase() === '#13241F' ? 'var(--color-ink)' : c)
+
+function StrokeShape({ s: raw }: { s: Stroke }) {
+  const s = raw
+  const c = paint(s.c)
   if (s.t === 'text')
     return (
-      <text x={s.p[0]} y={s.p[1]} dominantBaseline="hanging" fill={s.c} fontSize={fontSize(s.w)} fontWeight={600} fontFamily={FONT} style={{ whiteSpace: 'pre' }}>
+      <text x={s.p[0]} y={s.p[1]} dominantBaseline="hanging" fontSize={fontSize(s.w)} fontWeight={600} fontFamily={FONT} style={{ whiteSpace: 'pre', fill: c }}>
         {s.txt}
       </text>
     )
-  if (s.t === 'pen') return <path d={penPath(s)} fill={s.c} />
-  if (s.t === 'ellipse') return <ellipse cx={s.p[0]} cy={s.p[1]} rx={s.p[2]} ry={s.p[3]} fill="none" stroke={s.c} strokeWidth={s.w} />
+  if (s.t === 'pen') return <path d={penPath(s)} style={{ fill: c }} />
+  if (s.t === 'ellipse') return <ellipse cx={s.p[0]} cy={s.p[1]} rx={s.p[2]} ry={s.p[3]} fill="none" style={{ stroke: c }} strokeWidth={s.w} />
   const [ax, ay, bx, by] = s.p
-  if (s.t === 'line') return <line x1={ax} y1={ay} x2={bx} y2={by} stroke={s.c} strokeWidth={s.w} strokeLinecap="round" />
+  if (s.t === 'line') return <line x1={ax} y1={ay} x2={bx} y2={by} style={{ stroke: c }} strokeWidth={s.w} strokeLinecap="round" />
   // Flecha
   const ang = Math.atan2(by - ay, bx - ax)
   const head = 10 + s.w * 2.2
   const l = [bx - head * Math.cos(ang - 0.45), by - head * Math.sin(ang - 0.45)]
   const r = [bx - head * Math.cos(ang + 0.45), by - head * Math.sin(ang + 0.45)]
   return (
-    <g stroke={s.c} strokeWidth={s.w} strokeLinecap="round" strokeLinejoin="round" fill="none">
+    <g style={{ stroke: c }} strokeWidth={s.w} strokeLinecap="round" strokeLinejoin="round" fill="none">
       <line x1={ax} y1={ay} x2={bx} y2={by} />
       <polyline points={`${l[0]},${l[1]} ${bx},${by} ${r[0]},${r[1]}`} />
     </g>
@@ -160,10 +165,10 @@ function Canvas({ data, children, className = '' }: { data: DrawingData; childre
     <svg viewBox={`0 0 ${W} ${data.h}`} className={`block w-full ${className}`} style={{ aspectRatio: `${W} / ${data.h}` }}>
       <defs>
         <pattern id="cuadricula" width="25" height="25" patternUnits="userSpaceOnUse">
-          <path d="M 25 0 L 0 0 0 25" fill="none" stroke="#e4e9f0" strokeWidth="1" />
+          <path d="M 25 0 L 0 0 0 25" fill="none" style={{ stroke: 'var(--color-line)' }} strokeWidth="1" />
         </pattern>
       </defs>
-      <rect width={W} height={data.h} fill="white" />
+      <rect width={W} height={data.h} style={{ fill: 'var(--color-surface)' }} />
       {data.grid && <rect width={W} height={data.h} fill="url(#cuadricula)" />}
       {data.strokes.map((s, i) => (
         <StrokeShape key={i} s={s} />
@@ -203,7 +208,7 @@ function DrawingView({ node, selected, updateAttributes, deleteNode, editor }: N
   return (
     <NodeViewWrapper className="my-3" data-drag-handle>
       <div
-        className={`group relative overflow-hidden rounded-xl border bg-white ${selected ? 'border-mint ring-2 ring-mint/30' : 'border-line'}`}
+        className={`group relative overflow-hidden rounded-xl border bg-surface ${selected ? 'border-mint ring-2 ring-mint/30' : 'border-line'}`}
         onDoubleClick={() => editor.isEditable && setOpen(true)}
       >
         {empty ? (
@@ -472,7 +477,7 @@ function DrawingEditor({ initial, onClose }: { initial: DrawingData; onClose: (d
   }
 
   return createPortal(
-    <div className="animate-fade fixed inset-0 z-[70] flex flex-col bg-ink/40 md:items-center md:justify-center md:p-6" role="dialog" aria-modal="true" aria-label="Dibujo">
+    <div className="animate-fade fixed inset-0 z-[70] flex flex-col bg-[#0b1118]/50 md:items-center md:justify-center md:p-6" role="dialog" aria-modal="true" aria-label="Dibujo">
       <div className="flex h-full w-full flex-col bg-surface md:h-auto md:max-w-[960px] md:rounded-2xl md:shadow-xl">
         {/* Encabezado */}
         <div className="pt-safe flex items-center gap-2 border-b border-line px-3 py-2 md:px-4">
@@ -514,7 +519,7 @@ function DrawingEditor({ initial, onClose }: { initial: DrawingData; onClose: (d
                 }}
                 className="flex size-8 shrink-0 items-center justify-center rounded-md hover:bg-sunken md:size-9"
               >
-                <span className={`size-5 rounded-full ${color === c ? 'ring-2 ring-offset-2 ring-offset-surface' : ''}`} style={{ background: c, ['--tw-ring-color' as string]: c }} />
+                <span className={`size-5 rounded-full ${color === c ? 'ring-2 ring-offset-2 ring-offset-surface' : ''}`} style={{ background: paint(c), ["--tw-ring-color" as string]: paint(c) }} />
               </button>
             ))}
             <span className="hidden md:block">
@@ -576,7 +581,7 @@ function DrawingEditor({ initial, onClose }: { initial: DrawingData; onClose: (d
 function TextMask({ s }: { s?: Stroke }) {
   if (!s) return null
   const b = textBox(s)
-  return <rect x={b.x - 2} y={b.y - 2} width={b.w + 4} height={b.h + 4} fill="white" />
+  return <rect x={b.x - 2} y={b.y - 2} width={b.w + 4} height={b.h + 4} style={{ fill: 'var(--color-surface)' }} />
 }
 
 /** Campo para escribir encima del dibujo, en la posición tocada */
@@ -621,7 +626,7 @@ function TextInput({
       }}
       placeholder="Escribe…"
       enterKeyHint="done"
-      className="absolute rounded-[4px] bg-white/90 px-0.5 font-semibold outline-2 outline-offset-2 outline-mint/60 outline-dashed placeholder:text-faint"
+      className="absolute rounded-[4px] bg-surface/90 px-0.5 font-semibold outline-2 outline-offset-2 outline-mint/60 outline-dashed placeholder:text-faint"
       style={{
         left: typing.x * scale - 2,
         top: typing.y * scale - 1,

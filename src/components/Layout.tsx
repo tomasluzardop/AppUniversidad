@@ -288,7 +288,7 @@ function Appearance() {
         ]}
       />
       <p className="mt-2 text-[12.5px] text-muted">
-        {theme === 'auto' ? 'Sigue el modo de tu celular o computador.' : 'Las hojas del cuaderno siempre se ven blancas, como papel.'}
+        {theme === 'auto' ? 'Sigue el modo de tu celular o computador.' : 'Cambia toda la app, incluido el cuaderno.'}
       </p>
     </div>
   )

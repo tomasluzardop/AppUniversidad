@@ -134,29 +134,8 @@
 /* El azul de la marca como texto necesita ser más claro sobre fondo oscuro */
 [data-theme='dark'] .text-brand { color: #8fb0dd; }
 
-/* La hoja del cuaderno siempre es blanca, como papel (también en modo oscuro) */
-[data-theme='dark'] .paper {
-  --color-page: #ffffff;
-  --color-bg: #f5f7fa;
-  --color-surface: #ffffff;
-  --color-sunken: #eef2f7;
-  --color-line: #dbe3ee;
-  --color-line-strong: #c2cfdf;
-  --color-ink: #202b38;
-  --color-ink-2: #3d4a5c;
-  --color-muted: #66758a;
-  --color-faint: #9aa7b8;
-  --color-brand: #344d70;
-  --color-brand-hover: #2a3f5d;
-  --color-mint-soft: #e6f5ef;
-  --color-mint-ink: #237a61;
-  --color-gold-soft: #fbf3e3;
-  --color-danger: #c2410c;
-  --color-danger-soft: #fdf0ea;
-  --tint-ink: #121a24;
-  color-scheme: light;
-  color: var(--color-ink);
-}
+/* Resaltador en modo oscuro: fondo de marcador claro, texto oscuro (como en papel) */
+[data-theme='dark'] .cuaderno-editor mark { color: #202b38; }
 :root {
   font-feature-settings: "cv11", "ss01"; /* Inter: "a" de un piso, números claros */
 }
@@ -324,7 +303,7 @@ textarea {
 .cuaderno-editor ul[data-type='taskList'] li > div { flex: 1; min-width: 0; }
 .cuaderno-editor ul[data-type='taskList'] input[type='checkbox'] {
   appearance: none; -webkit-appearance: none; width: 1.15em; height: 1.15em; margin: 0;
-  border: 1.75px solid var(--color-line-strong); border-radius: 5px; background: white; cursor: pointer;
+  border: 1.75px solid var(--color-line-strong); border-radius: 5px; background: var(--color-surface); cursor: pointer;
   display: grid; place-content: center; transition: background-color 150ms, border-color 150ms;
 }
 .cuaderno-editor ul[data-type='taskList'] input[type='checkbox']:checked { background: var(--color-mint); border-color: var(--color-mint); }
@@ -336,8 +315,8 @@ textarea {
 /* Cita, recuadro, código, separador */
 .cuaderno-editor blockquote { border-left: 3px solid var(--accent, var(--color-mint)); padding: 0.1em 0 0.1em 1em; color: var(--color-ink-2); }
 .cuaderno-editor div[data-callout] {
-  background: color-mix(in srgb, var(--accent, var(--color-mint)) 10%, white);
-  border: 1px solid color-mix(in srgb, var(--accent, var(--color-mint)) 22%, white);
+  background: color-mix(in srgb, var(--accent, var(--color-mint)) 10%, var(--color-surface));
+  border: 1px solid color-mix(in srgb, var(--accent, var(--color-mint)) 22%, var(--color-surface));
   border-radius: 12px; padding: 0.75em 1em;
 }
 .cuaderno-editor pre {
@@ -384,7 +363,7 @@ textarea {
   min-width: 80px;
   position: relative;
 }
-.cuaderno-editor table.tabla th { background: color-mix(in srgb, var(--accent) 10%, white); font-weight: 600; text-align: left; }
+.cuaderno-editor table.tabla th { background: color-mix(in srgb, var(--accent) 10%, var(--color-surface)); font-weight: 600; text-align: left; }
 .cuaderno-editor table.tabla td > p,
 .cuaderno-editor table.tabla th > p { min-height: 1.4em; margin: 0; }
 .cuaderno-editor table.tabla .selectedCell::after {
@@ -399,21 +378,21 @@ textarea {
 .cuaderno-editor [data-type='block-math'] { display: block; margin: 0.8em 0; padding: 6px 0; text-align: center; overflow-x: auto; }
 .cuaderno-editor [data-type='inline-math'] { padding: 0 2px; }
 .cuaderno-editor .ProseMirror-selectednode .tiptap-mathematics-render,
-.cuaderno-editor .ProseMirror-selectednode.tiptap-mathematics-render { background: color-mix(in srgb, var(--accent) 14%, white); }
+.cuaderno-editor .ProseMirror-selectednode.tiptap-mathematics-render { background: color-mix(in srgb, var(--accent) 14%, var(--color-surface)); }
 .cuaderno-editor a.page-link {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   padding: 0 6px 0 4px;
   border-radius: 6px;
-  background: color-mix(in srgb, var(--accent) 12%, white);
+  background: color-mix(in srgb, var(--accent) 12%, var(--color-surface));
   color: var(--color-ink);
   font-weight: 500;
   text-decoration: none;
   cursor: pointer;
 }
 .cuaderno-editor a.page-link::before { content: '↗'; font-size: 0.8em; color: var(--color-muted); }
-.cuaderno-editor a.page-link:hover { background: color-mix(in srgb, var(--accent) 22%, white); }
+.cuaderno-editor a.page-link:hover { background: color-mix(in srgb, var(--accent) 22%, var(--color-surface)); }
 .cuaderno-editor a.page-link.ProseMirror-selectednode { outline: 2px solid var(--accent); }
 .cuaderno-editor td .is-empty::before,
 .cuaderno-editor th .is-empty::before { content: none; }
