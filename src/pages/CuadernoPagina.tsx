@@ -214,17 +214,17 @@ export function CuadernoPagina() {
   const created = page?.created_at ? longDate(isoDate(new Date(page.created_at))) : ''
 
   return (
-    <div className="lg:flex lg:gap-10">
+    <div className="lg:flex lg:min-h-dvh">
       {/* ─── Páginas de la materia (computador) ─── */}
-      <aside className={`sticky top-10 hidden max-h-[calc(100dvh-80px)] w-56 shrink-0 flex-col ${pagesOpen ? 'animate-fade lg:flex' : ''}`}>
+      <aside className={`sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line bg-bg px-3 pt-6 pb-4 ${pagesOpen ? 'animate-fade lg:flex' : ''}`}>
         <div className="mb-4 flex items-center gap-1">
-          <Link to={`/cuaderno/${subjectId}`} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-sunken">
+          <Link to={`/cuaderno/${subjectId}`} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-line/50">
             {subject && <SubjectIcon subject={subject} size="sm" />}
             <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{subject?.name}</span>
           </Link>
           <button
             onClick={() => setPagesOpen(false)}
-            className="flex size-8 shrink-0 items-center justify-center rounded-md text-faint hover:bg-sunken hover:text-ink"
+            className="flex size-8 shrink-0 items-center justify-center rounded-md text-faint hover:bg-line/50 hover:text-ink"
             aria-label="Esconder páginas"
             title="Esconder páginas"
           >
@@ -234,17 +234,19 @@ export function CuadernoPagina() {
         <button
           onClick={newPage}
           disabled={creating}
-          className="mb-2 flex items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-muted hover:bg-sunken hover:text-ink"
+          className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-muted hover:bg-line/50 hover:text-ink"
         >
           {creating ? <Spinner /> : <Plus className="size-4" aria-hidden />} Nueva página
         </button>
-        <nav className="-mx-1 overflow-y-auto px-1" aria-label="Páginas">
+        <div className="mx-2 mt-3 mb-2 h-px bg-line" />
+        <p className="mb-1 px-2 text-[11px] font-semibold tracking-[0.06em] text-faint uppercase">Páginas · {pages.length}</p>
+        <nav className="-mx-1 flex min-h-0 flex-1 flex-col gap-px overflow-y-auto px-1" aria-label="Páginas">
           {[...pages.filter((p) => p.pinned), ...pages.filter((p) => !p.pinned)].map((p) => (
             <Link
               key={p.id}
               to={`/cuaderno/${subjectId}/${p.id}`}
               className={`flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm ${
-                p.id === pageId ? 'bg-surface font-medium text-ink shadow-xs ring-1 ring-line' : 'text-ink-2 hover:bg-sunken'
+                p.id === pageId ? 'bg-surface font-medium text-ink shadow-xs ring-1 ring-line' : 'text-ink-2 hover:bg-line/50'
               }`}
             >
               {p.pinned && <Pin className="size-3 shrink-0 text-faint" aria-hidden />}
@@ -254,7 +256,7 @@ export function CuadernoPagina() {
         </nav>
       </aside>
 
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 lg:px-10 lg:pt-8 lg:pb-12">
         {/* ─── Barra superior ─── */}
         <div className="pt-safe sticky top-0 z-30 -mx-4 bg-page/85 px-2 backdrop-blur-xl md:-mx-10 md:px-8 lg:static lg:mx-0 lg:bg-transparent lg:px-0 lg:backdrop-blur-none">
           <div className="mx-auto flex h-12 max-w-[720px] items-center gap-1">

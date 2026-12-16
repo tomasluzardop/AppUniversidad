@@ -205,7 +205,7 @@ export function Layout() {
 
         <main
           key={section}
-          className={`mx-auto max-w-[1080px] px-4 md:px-10 ${writing ? 'pt-0 pb-10 md:pt-4 lg:pt-10' : 'animate-page pt-6 pb-32 md:pt-10 lg:pb-14'}`}
+          className={`mx-auto max-w-[1080px] px-4 md:px-10 ${writing ? 'pt-0 pb-10 md:pt-4 lg:max-w-none lg:px-0 lg:py-0' : 'animate-page pt-6 pb-32 md:pt-10 lg:pb-14'}`}
         >
           <Outlet />
         </main>
