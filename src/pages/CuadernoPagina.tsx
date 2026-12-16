@@ -256,7 +256,7 @@ export function CuadernoPagina() {
 
       <div className="min-w-0 flex-1">
         {/* ─── Barra superior ─── */}
-        <div className="pt-safe sticky top-0 z-30 -mx-4 bg-bg/85 px-2 backdrop-blur-xl md:-mx-10 md:px-8 lg:static lg:mx-0 lg:bg-transparent lg:px-0 lg:backdrop-blur-none">
+        <div className="pt-safe sticky top-0 z-30 -mx-4 bg-page/85 px-2 backdrop-blur-xl md:-mx-10 md:px-8 lg:static lg:mx-0 lg:bg-transparent lg:px-0 lg:backdrop-blur-none">
           <div className="mx-auto flex h-12 max-w-[720px] items-center gap-1">
             <Link
               to={`/cuaderno/${subjectId}`}

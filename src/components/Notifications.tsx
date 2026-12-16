@@ -89,7 +89,7 @@ export function Notifications() {
   if (support === 'install') {
     return (
       <Note icon={Bell}>
-        Para recibir recordatorios en el iPhone, abre Campus desde tu <b className="font-semibold text-ink">pantalla de inicio</b>. Si aún no la tienes: toca{' '}
+        Para recibir recordatorios en el iPhone, abre Lumo desde tu <b className="font-semibold text-ink">pantalla de inicio</b>. Si aún no la tienes: toca{' '}
         <Share className="inline size-3.5 align-[-2px]" aria-label="Compartir" /> en Safari y luego <SquarePlus className="inline size-3.5 align-[-2px]" aria-hidden />{' '}
         <b className="font-semibold text-ink">Agregar a inicio</b>.
       </Note>
@@ -105,7 +105,7 @@ export function Notifications() {
   if (state === 'denied') {
     return (
       <Note icon={BellOff}>
-        Bloqueaste las notificaciones de Campus. Para activarlas: <b className="font-semibold text-ink">Ajustes del iPhone → Notificaciones → Campus</b> y activa
+        Bloqueaste las notificaciones de Lumo. Para activarlas: <b className="font-semibold text-ink">Ajustes del iPhone → Notificaciones → Lumo</b> y activa
         "Permitir notificaciones". Luego vuelve aquí.
       </Note>
     )

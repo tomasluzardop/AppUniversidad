@@ -339,7 +339,7 @@ function WeekView({
                 </span>
                 <span className="flex h-2.5 items-center gap-[3px]" aria-hidden>
                   {items.slice(0, 4).map((t) => {
-                    const c = subjects.get(t.subject_id)?.color ?? '#9aaba3'
+                    const c = subjects.get(t.subject_id)?.color ?? '#9aa7b8'
                     return t.kind === 'examen' ? (
                       <span key={t.id} className="size-[9px] rounded-full" style={{ boxShadow: `inset 0 0 0 2px ${c}` }} />
                     ) : (

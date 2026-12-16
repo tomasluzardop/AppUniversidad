@@ -1,28 +1,29 @@
 @import "tailwindcss";
 
 /* ─────────────────────────────────────────────────────────────
-   CAMPUS GREEN — sistema de diseño
-   Fondos claros dominan; el verde aparece de forma estratégica.
+   LUMO — sistema de diseño
+   Fondo blanco; el azul da identidad y el menta marca acciones y detalles.
    ───────────────────────────────────────────────────────────── */
 @theme {
   /* Superficies */
-  --color-bg: #f4f8f5;          /* fondo principal */
+  --color-page: #ffffff;        /* fondo de la app */
+  --color-bg: #f5f7fa;          /* zonas suaves: menú, cajas internas, hover */
   --color-surface: #ffffff;      /* tarjetas, barras */
-  --color-sunken: #eef4f0;       /* campos, zonas hundidas */
-  --color-line: #dde9e1;         /* bordes y separadores */
-  --color-line-strong: #c9dacf;
+  --color-sunken: #eef2f7;       /* campos, zonas hundidas */
+  --color-line: #dbe3ee;         /* bordes (gris azulado) */
+  --color-line-strong: #c2cfdf;
 
   /* Texto */
-  --color-ink: #13241f;          /* texto principal (verde casi negro) */
-  --color-ink-2: #3c524a;        /* texto secundario fuerte */
-  --color-muted: #6a7d75;        /* texto secundario */
-  --color-faint: #9aaba3;        /* placeholders, ayudas */
+  --color-ink: #202b38;          /* texto principal */
+  --color-ink-2: #3d4a5c;        /* texto secundario fuerte */
+  --color-muted: #66758a;        /* texto secundario */
+  --color-faint: #9aa7b8;        /* placeholders, ayudas */
 
   /* Marca */
-  --color-brand: #20483f;        /* verde profundo: identidad */
-  --color-brand-hover: #193a33;
+  --color-brand: #344d70;        /* azul Lumo: identidad */
+  --color-brand-hover: #2a3f5d;
   --color-mint: #55b99b;         /* acciones destacadas, detalles */
-  --color-mint-soft: #e5f4ee;    /* fondos suaves de acento */
+  --color-mint-soft: #e6f5ef;    /* fondos suaves de acento */
   --color-mint-ink: #237a61;     /* menta legible sobre blanco */
   --color-gold: #e8b967;         /* detalles puntuales */
   --color-gold-soft: #fbf3e3;
@@ -32,7 +33,7 @@
   --color-danger-soft: #fdf0ea;
 
   /* Tipografía */
-  --font-sans: "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Manrope Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
   /* Radios */
   --radius-sm: 8px;
@@ -41,11 +42,11 @@
   --radius-xl: 20px;
   --radius-2xl: 24px;
 
-  /* Sombras: muy sutiles, teñidas de verde */
-  --shadow-xs: 0 1px 2px rgb(19 36 31 / 0.04);
-  --shadow-sm: 0 1px 2px rgb(19 36 31 / 0.04), 0 2px 8px rgb(19 36 31 / 0.04);
-  --shadow-md: 0 2px 4px rgb(19 36 31 / 0.04), 0 8px 24px rgb(19 36 31 / 0.08);
-  --shadow-lg: 0 8px 16px rgb(19 36 31 / 0.06), 0 24px 48px rgb(19 36 31 / 0.12);
+  /* Sombras: muy sutiles, teñidas de azul */
+  --shadow-xs: 0 1px 2px rgb(32 43 56 / 0.04);
+  --shadow-sm: 0 1px 2px rgb(32 43 56 / 0.04), 0 2px 8px rgb(32 43 56 / 0.04);
+  --shadow-md: 0 2px 4px rgb(32 43 56 / 0.04), 0 8px 24px rgb(32 43 56 / 0.08);
+  --shadow-lg: 0 8px 16px rgb(32 43 56 / 0.06), 0 24px 48px rgb(32 43 56 / 0.12);
 
   /* Movimiento (curvas fuertes, guía Emil Kowalski) */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -130,7 +131,7 @@ a,
 
 body {
   margin: 0;
-  background: var(--color-bg);
+  background: var(--color-page);
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -281,7 +282,7 @@ textarea {
   border-radius: 12px; padding: 0.75em 1em;
 }
 .cuaderno-editor pre {
-  background: #13241f; color: #e6efe9; border-radius: 10px; padding: 0.85em 1em; overflow-x: auto;
+  background: #202b38; color: #e8edf3; border-radius: 10px; padding: 0.85em 1em; overflow-x: auto;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.86em; line-height: 1.55;
 }
 .cuaderno-editor pre code { background: none; color: inherit; padding: 0; font-size: inherit; }

@@ -143,7 +143,7 @@ function Canvas({ data, children, className = '' }: { data: DrawingData; childre
     <svg viewBox={`0 0 ${W} ${data.h}`} className={`block w-full ${className}`} style={{ aspectRatio: `${W} / ${data.h}` }}>
       <defs>
         <pattern id="cuadricula" width="25" height="25" patternUnits="userSpaceOnUse">
-          <path d="M 25 0 L 0 0 0 25" fill="none" stroke="#e3ece6" strokeWidth="1" />
+          <path d="M 25 0 L 0 0 0 25" fill="none" stroke="#e4e9f0" strokeWidth="1" />
         </pattern>
       </defs>
       <rect width={W} height={data.h} fill={data.grid ? 'url(#cuadricula)' : 'white'} />
@@ -223,7 +223,7 @@ function DrawingView({ node, selected, updateAttributes, deleteNode, editor }: N
 
 /* ─── Hoja para dibujar ───────────────────────────────────── */
 
-const INK = '#13241F'
+const INK = '#202B38'
 const SIZES = [
   { w: 2.5, label: 'Fino' },
   { w: 4, label: 'Medio' },

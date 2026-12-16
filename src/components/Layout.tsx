@@ -77,7 +77,7 @@ export function Layout() {
   return (
     <div className="min-h-dvh lg:flex">
       {/* ─── Barra lateral (computador y tablet) ─── */}
-      <aside className={`sticky top-0 hidden h-dvh w-[248px] shrink-0 flex-col border-r border-line bg-surface ${menuOpen ? 'animate-fade lg:flex' : ''}`}>
+      <aside className={`sticky top-0 hidden h-dvh w-[248px] shrink-0 flex-col border-r border-line bg-bg ${menuOpen ? 'animate-fade lg:flex' : ''}`}>
         <div className="flex items-center justify-between pt-7 pr-3 pb-8 pl-6">
           <Logo />
           <button
@@ -159,17 +159,17 @@ export function Layout() {
         {/* ─── Encabezado (celular) ─── */}
         <header
           className={`pt-safe sticky top-0 z-30 border-b transition-[background-color,border-color] duration-200 lg:hidden ${writing ? 'hidden' : ''} ${
-            scrollY > 4 ? 'border-line/70 bg-bg/80 backdrop-blur-xl' : 'border-transparent bg-bg'
+            scrollY > 4 ? 'border-line/70 bg-page/80 backdrop-blur-xl' : 'border-transparent bg-page'
           }`}
         >
           <div className="relative flex h-14 items-center justify-between px-4">
             <span className="flex items-center gap-2">
               <LogoMark className="size-7" />
               <span
-                className="text-[17px] font-semibold tracking-[-0.035em] text-brand transition-opacity duration-200"
+                className="text-[18px] font-bold tracking-[-0.03em] text-brand transition-opacity duration-200"
                 style={{ opacity: scrollY > 56 ? 0 : 1 }}
               >
-                campus
+                Lumo
               </span>
             </span>
             {/* Título compacto: aparece cuando el título grande sale de la pantalla */}

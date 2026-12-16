@@ -86,7 +86,7 @@ export function Semesters() {
         <EmptyState
           icon={GraduationCap}
           title="Crea tu primer semestre"
-          text="Empieza con el que acabas de terminar para probar Campus. Cuando arranque el siguiente, este quedará archivado."
+          text="Empieza con el que acabas de terminar para probar Lumo. Cuando arranque el siguiente, este quedará archivado."
           action={
             <Button icon={Plus} onClick={openNew}>
               Crear semestre
@@ -251,7 +251,7 @@ function SemesterForm({ open, editing, onClose }: { open: boolean; editing: Seme
         </div>
         {!editing && (
           <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-line bg-bg p-3.5 text-sm transition-colors hover:border-line-strong">
-            <input type="checkbox" className="mt-0.5 size-4 accent-[#20483F]" checked={makeCurrent} onChange={(e) => setMakeCurrent(e.target.checked)} />
+            <input type="checkbox" className="mt-0.5 size-4 accent-[#344D70]" checked={makeCurrent} onChange={(e) => setMakeCurrent(e.target.checked)} />
             <span>
               <span className="font-medium text-ink">Usarlo como semestre actual</span>
               {current && makeCurrent && <span className="mt-0.5 block text-[13px] text-muted">{current.name} quedará archivado, con todas sus materias.</span>}

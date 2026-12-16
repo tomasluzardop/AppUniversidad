@@ -70,19 +70,17 @@ export function Login() {
       {/* Panel de marca (computador) */}
       <aside className="relative hidden w-[44%] max-w-[560px] flex-col justify-between overflow-hidden bg-brand p-12 text-white lg:flex">
         <span className="flex items-center gap-2.5">
-          <LogoMark className="size-9 rounded-[9px] ring-1 ring-white/15" />
-          <span className="text-[22px] font-semibold tracking-[-0.035em]">campus</span>
+          <LogoMark className="size-9 rounded-[9px] ring-1 ring-white/20" />
+          <span className="text-[23px] font-bold tracking-[-0.03em]">Lumo</span>
         </span>
         <div className="relative z-10">
-          <h1 className="max-w-sm text-[40px] leading-[1.08] font-semibold tracking-[-0.03em]">Tu vida universitaria, en un solo lugar.</h1>
+          <h1 className="max-w-sm text-[40px] leading-[1.08] font-semibold tracking-[-0.03em]">Todo tu semestre, en un solo lugar.</h1>
           <p className="mt-4 max-w-xs text-[15px] leading-relaxed text-white/65">Horario, materias y semestres organizados para que te enfoques en lo importante.</p>
         </div>
-        <p className="text-xs text-white/40">© {new Date().getFullYear()} Campus</p>
-        {/* Arcos decorativos, eco del logo */}
-        <svg className="pointer-events-none absolute -right-24 -bottom-24 size-[420px] text-mint/10" viewBox="0 0 100 100" aria-hidden>
-          <path d="M10 100V50a40 40 0 0 1 80 0v50" fill="none" stroke="currentColor" strokeWidth="10" />
-          <path d="M30 100V50a20 20 0 0 1 40 0v50" fill="none" stroke="currentColor" strokeWidth="10" />
-        </svg>
+        <p className="text-xs text-white/40">© {new Date().getFullYear()} Lumo</p>
+        {/* Curvas de menta en las esquinas, como en la guía de marca */}
+        <div className="pointer-events-none absolute -top-40 -right-40 size-[340px] rounded-full bg-mint/15" aria-hidden />
+        <div className="pointer-events-none absolute -bottom-48 -left-48 size-[380px] rounded-full bg-mint/10" aria-hidden />
       </aside>
 
       {/* Formulario */}
@@ -139,7 +137,7 @@ export function Login() {
               </form>
 
               <p className="mt-8 text-center text-sm text-muted">
-                {mode === 'login' ? '¿Primera vez en Campus? ' : '¿Ya tienes cuenta? '}
+                {mode === 'login' ? '¿Primera vez en Lumo? ' : '¿Ya tienes cuenta? '}
                 <button className="font-semibold text-brand hover:underline" onClick={() => switchMode(mode === 'login' ? 'signup' : 'login')}>
                   {mode === 'login' ? 'Crea tu cuenta' : 'Entra'}
                 </button>

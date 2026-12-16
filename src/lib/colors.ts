@@ -1,5 +1,5 @@
 /**
- * Colores para las materias. Tonos medios que armonizan con Campus Green.
+ * Colores para las materias. Tonos medios que armonizan con la paleta de Lumo.
  * En el horario se usan como fondo suave + borde + texto oscuro del mismo tono.
  */
 export const SUBJECT_COLORS = [
@@ -24,7 +24,7 @@ export function tint(color: string) {
   return {
     background: `color-mix(in srgb, ${color} 13%, white)`,
     borderColor: `color-mix(in srgb, ${color} 30%, white)`,
-    color: `color-mix(in srgb, ${color} 62%, #0b1714)`,
+    color: `color-mix(in srgb, ${color} 62%, #121a24)`,
     accent: color,
   }
 }

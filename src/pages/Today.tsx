@@ -174,7 +174,7 @@ export function Today() {
         <EmptyState
           icon={BookOpen}
           title="Agrega tus materias"
-          text={`Con tus materias y sus horarios, Campus arma tu semana sola.`}
+          text={`Con tus materias y sus horarios, Lumo arma tu semana sola.`}
           action={
             <Link to="/planner/materias">
               <Button>Agregar materias</Button>

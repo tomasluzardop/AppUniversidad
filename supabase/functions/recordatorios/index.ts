@@ -1,4 +1,4 @@
-// Campus · Recordatorios
+// Lumo · Recordatorios
 // Función de Supabase (Edge Function) "Recordatorios" que envía las notificaciones.
 //
 // - Cada 5 minutos la llama la base de datos (pg_cron) con { action: "scan" }
@@ -299,7 +299,7 @@ async function scan() {
 }
 
 /** Envía ya mismo un aviso (prueba, o el resumen / el día antes con datos reales) */
-// Los títulos nunca dicen "Campus": el iPhone ya pone "from Campus" debajo.
+// Los títulos nunca dicen "Lumo": el iPhone ya pone "from Lumo" debajo.
 // El título dice de qué es el aviso.
 async function sendNow(userIds: string[] | undefined, kind: string, custom?: Payload) {
   const subs = await loadSubs(userIds)
