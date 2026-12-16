@@ -305,7 +305,7 @@ export function CuadernoPagina() {
         </div>
 
         {/* ─── Hoja ─── */}
-        <article className="mx-auto max-w-[720px] pt-3 lg:pt-6">
+        <article className="mx-auto max-w-[720px] pt-3 pb-[40vh] lg:pt-6 lg:pb-0">
           <ErrorNote message={loadError} />
           {loadError ? (
             <Link to={`/cuaderno/${subjectId}`}>

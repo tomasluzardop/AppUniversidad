@@ -41,7 +41,6 @@ import {
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
-import { Sheet } from '../ui'
 import {
   activeBlock,
   BLOCKS,
@@ -477,20 +476,26 @@ function MenuItem({
 /** Ventanita flotante junto a un punto de la pantalla */
 function Popover({ anchor, onClose, align = 'left', children }: { anchor: DOMRect; onClose: () => void; align?: 'left' | 'caret'; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
-  const [pos, setPos] = useState<{ top: number; left: number } | null>(null)
+  const [pos, setPos] = useState<{ top: number; left: number; maxH: number } | null>(null)
 
   useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
     const vv = window.visualViewport
     const vh = vv ? vv.height + vv.offsetTop : window.innerHeight
-    const h = el.offsetHeight
+    const vTop = vv ? vv.offsetTop : 0
+    const h = el.scrollHeight
     const w = el.offsetWidth
-    let top = anchor.bottom + 6
-    if (top + h > vh - 8 && anchor.top - h - 6 > 8) top = anchor.top - h - 6
+    // Espacio visible arriba y abajo del cursor (sin contar el teclado del celular)
+    const below = vh - anchor.bottom - 14
+    const above = anchor.top - vTop - 14
+    const down = h <= below || below >= above
+    const maxH = Math.max(120, down ? below : above)
+    const shown = Math.min(h, maxH)
+    const top = down ? anchor.bottom + 6 : anchor.top - shown - 6
     let left = align === 'left' ? anchor.left : anchor.left - 4
     left = Math.max(8, Math.min(left, window.innerWidth - w - 8))
-    setPos({ top: Math.max(8, top), left })
+    setPos({ top: Math.max(vTop + 8, top), left, maxH })
   }, [anchor, align])
 
   useEffect(() => {
@@ -509,8 +514,8 @@ function Popover({ anchor, onClose, align = 'left', children }: { anchor: DOMRec
   return createPortal(
     <div
       ref={ref}
-      className="animate-pop fixed z-[60] rounded-lg border border-line bg-surface p-1 shadow-lg"
-      style={{ top: pos?.top ?? -9999, left: pos?.left ?? -9999, transformOrigin: 'top left' }}
+      className="animate-pop fixed z-[60] overflow-y-auto overscroll-contain rounded-lg border border-line bg-surface p-1 shadow-lg"
+      style={{ top: pos?.top ?? -9999, left: pos?.left ?? -9999, maxHeight: pos?.maxH, transformOrigin: 'top left' }}
     >
       {children}
     </div>,
@@ -749,10 +754,43 @@ function useKeyboardOffset() {
   return offset
 }
 
+/** Bloques que se muestran en el celular (los más útiles; el resto sigue con "/") */
+const PHONE_BLOCKS: [key: string, short: string][] = [
+  ['h1', 'Título'],
+  ['h2', 'Subtítulo'],
+  ['lista', 'Lista'],
+  ['checklist', 'Checklist'],
+  ['numerada', 'Numerada'],
+  ['recuadro', 'Recuadro'],
+  ['separador', 'Separador'],
+  ['pendiente', 'Pendiente'],
+  ['foto', 'Foto'],
+  ['tabla', 'Tabla'],
+  ['formula', 'Fórmula'],
+  ['dibujo', 'Dibujo'],
+]
+
 function KeyboardBar({ editor, accent, blocks }: { editor: Editor; accent: string; blocks: BlockType[] }) {
   const [focused, setFocused] = useState(false)
   const [picker, setPicker] = useState(false)
   const offset = useKeyboardOffset()
+  const bar = useRef<HTMLDivElement>(null)
+  // Que la línea donde escribes nunca quede tapada por la barra (ni por el panel de bloques)
+  useEffect(() => {
+    if (!focused) return
+    const id = requestAnimationFrame(() => {
+      const top = bar.current?.getBoundingClientRect().top
+      if (top == null) return
+      try {
+        const caret = editor.view.coordsAtPos(editor.state.selection.head)
+        const hidden = caret.bottom + 16 - top
+        if (hidden > 0) window.scrollBy({ top: hidden, behavior: 'smooth' })
+      } catch {
+        /* el cursor no está en pantalla */
+      }
+    })
+    return () => cancelAnimationFrame(id)
+  }, [picker, focused, offset, editor])
   const s = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
@@ -771,7 +809,10 @@ function KeyboardBar({ editor, accent, blocks }: { editor: Editor; accent: strin
       setFocused(true)
     }
     const off = () => {
-      t = window.setTimeout(() => setFocused(false), 150)
+      t = window.setTimeout(() => {
+        setFocused(false)
+        setPicker(false)
+      }, 150)
     }
     editor.on('focus', on)
     editor.on('blur', off)
@@ -801,11 +842,36 @@ function KeyboardBar({ editor, accent, blocks }: { editor: Editor; accent: strin
       {focused &&
         createPortal(
           <div
+            ref={bar}
             className="fixed inset-x-0 z-40 border-t border-line bg-surface/95 backdrop-blur-xl"
             style={{ bottom: offset, paddingBottom: offset ? 0 : 'env(safe-area-inset-bottom)' }}
           >
+            {picker && (
+              <div className="animate-fade grid max-h-[40dvh] grid-cols-4 gap-1 overflow-y-auto border-b border-line px-2 pt-2 pb-2">
+                {PHONE_BLOCKS.map(([key, short]) => {
+                  const b = blocks.find((x) => x.key === key)
+                  if (!b) return null
+                  const Icon = b.icon
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onPointerDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        setPicker(false)
+                        addBlock(b)
+                      }}
+                      className="flex h-[58px] flex-col items-center justify-center gap-1 rounded-[12px] bg-bg text-ink-2 active:bg-sunken"
+                    >
+                      <Icon className="size-[19px]" strokeWidth={1.9} aria-hidden />
+                      <span className="text-[11.5px] leading-none font-medium">{short}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            )}
             <div className="flex items-center gap-0.5 overflow-x-auto px-1.5 py-1 [scrollbar-width:none]">
-              <KeyButton icon={Plus} label="Agregar bloque" strong onClick={() => setPicker(true)} />
+              <KeyButton icon={picker ? X : Plus} label={picker ? 'Cerrar bloques' : 'Agregar bloque'} strong onClick={() => setPicker((p) => !p)} />
               <span className="mx-0.5 h-6 w-px shrink-0 bg-line" />
               <KeyButton icon={ListChecks} label="Checklist" on={s.task} onClick={() => editor.chain().focus().toggleTaskList().run()} />
               <KeyButton icon={ListIcon} label="Lista" on={s.bullet} onClick={() => editor.chain().focus().toggleBulletList().run()} />
@@ -829,23 +895,6 @@ function KeyboardBar({ editor, accent, blocks }: { editor: Editor; accent: strin
           </div>,
           document.body,
         )}
-      <Sheet open={picker} onClose={() => setPicker(false)} title="Agregar un bloque">
-        <div className="-mx-2 grid grid-cols-1 gap-0.5">
-          {blocks.map((b) => (
-            <MenuItem
-              key={b.key}
-              icon={b.icon}
-              label={b.label}
-              hint={b.hint}
-              onClick={() => {
-                setPicker(false)
-                // Deja que se cierre la hoja antes de volver al teclado
-                setTimeout(() => addBlock(b), 220)
-              }}
-            />
-          ))}
-        </div>
-      </Sheet>
     </>
   )
 }

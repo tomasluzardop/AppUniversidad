@@ -1,6 +1,6 @@
 import { Node, NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from '@tiptap/react'
 import { getStroke } from 'perfect-freehand'
-import { ArrowUpRight, Eraser, Grid3x3, Move, PenLine, Pencil, Redo2, Slash, Sparkles, Trash2, Undo2, type LucideIcon } from 'lucide-react'
+import { ArrowUpRight, Eraser, Grid3x3, Move, PenLine, Pencil, Redo2, Slash, Sparkles, Trash2, Type, Undo2, type LucideIcon } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { Button } from '../ui'
@@ -8,14 +8,16 @@ import { Button } from '../ui'
 /* ─── Datos de un dibujo ──────────────────────────────────── */
 
 const W = 800
-export type Tool = 'pen' | 'line' | 'arrow' | 'eraser'
+export type Tool = 'pen' | 'line' | 'arrow' | 'text' | 'eraser'
 export interface Stroke {
-  /** pen = a mano; line/arrow = recta; ellipse = círculo u óvalo corregido */
-  t: 'pen' | 'line' | 'arrow' | 'ellipse'
+  /** pen = a mano; line/arrow = recta; ellipse = círculo u óvalo corregido; text = texto */
+  t: 'pen' | 'line' | 'arrow' | 'ellipse' | 'text'
   c: string
   w: number
-  /** Puntos [x, y, x, y, …]; para ellipse: [cx, cy, rx, ry] */
+  /** Puntos [x, y, x, y, …]; para ellipse: [cx, cy, rx, ry]; para text: [x, y] (esquina de arriba a la izquierda) */
   p: number[]
+  /** Solo para text */
+  txt?: string
 }
 export interface DrawingData {
   h: number
@@ -120,7 +122,22 @@ function penPath(s: Stroke) {
   return `${d.join(' ')} Z`
 }
 
+/** Tamaño de letra según el grosor escogido */
+const fontSize = (w: number) => (w <= 2.5 ? 18 : w <= 4 ? 24 : 34)
+const FONT = 'Manrope Variable, -apple-system, sans-serif'
+/** Caja aproximada de un texto (para el borrador y para tocarlo) */
+function textBox(s: Stroke) {
+  const fs = fontSize(s.w)
+  return { x: s.p[0], y: s.p[1], w: Math.max(fs, (s.txt?.length ?? 0) * fs * 0.56), h: fs * 1.25 }
+}
+
 function StrokeShape({ s }: { s: Stroke }) {
+  if (s.t === 'text')
+    return (
+      <text x={s.p[0]} y={s.p[1]} dominantBaseline="hanging" fill={s.c} fontSize={fontSize(s.w)} fontWeight={600} fontFamily={FONT} style={{ whiteSpace: 'pre' }}>
+        {s.txt}
+      </text>
+    )
   if (s.t === 'pen') return <path d={penPath(s)} fill={s.c} />
   if (s.t === 'ellipse') return <ellipse cx={s.p[0]} cy={s.p[1]} rx={s.p[2]} ry={s.p[3]} fill="none" stroke={s.c} strokeWidth={s.w} />
   const [ax, ay, bx, by] = s.p
@@ -247,6 +264,16 @@ function DrawingEditor({ initial, accent, onClose }: { initial: DrawingData; acc
   }
   const svg = useRef<HTMLDivElement>(null)
   const drawing = useRef<{ id: number; erased: boolean } | null>(null)
+  /** Texto que se está escribiendo: posición y, si se edita uno que ya existía, su índice */
+  const [typing, setTypingState] = useState<{ x: number; y: number; value: string; index: number | null } | null>(null)
+  /** Copia en un ref: al terminar (Enter, tocar afuera o perder el foco) se guarda una sola vez */
+  const typingRef = useRef(typing)
+  const setTyping = (next: typeof typing | ((t: typeof typing) => typeof typing)) => {
+    typingRef.current = typeof next === 'function' ? next(typingRef.current) : next
+    setTypingState(typingRef.current)
+  }
+  /** Mover un texto arrastrándolo con la herramienta de texto */
+  const moving = useRef<{ index: number; sx: number; sy: number; ox: number; oy: number; moved: boolean; before: DrawingData } | null>(null)
 
   const colors = useMemo(() => [INK, accent, '#D9480F', '#2563EB'], [accent])
 
@@ -280,6 +307,7 @@ function DrawingEditor({ initial, accent, onClose }: { initial: DrawingData; acc
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement)?.tagName === 'INPUT') return
       if (e.key === 'Escape') onClose(data)
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault()
@@ -305,6 +333,10 @@ function DrawingEditor({ initial, accent, onClose }: { initial: DrawingData; acc
   const eraseAt = (x: number, y: number) => {
     const hit = (s: Stroke) => {
       const R = 10 + s.w
+      if (s.t === 'text') {
+        const b = textBox(s)
+        return x > b.x - 6 && x < b.x + b.w + 6 && y > b.y - 6 && y < b.y + b.h + 6
+      }
       if (s.t === 'ellipse') {
         const [cx, cy, rx, ry] = s.p
         return Math.abs(Math.hypot((x - cx) / rx, (y - cy) / ry) - 1) * Math.min(rx, ry) < R
@@ -333,14 +365,38 @@ function DrawingEditor({ initial, accent, onClose }: { initial: DrawingData; acc
     } catch {
       /* algunos navegadores no dejan capturar; igual se puede dibujar */
     }
-    drawing.current = { id: e.pointerId, erased: false }
     const [x, y] = point(e)
+    if (tool === 'text') {
+      if (typingRef.current) return // al tocar afuera, el campo pierde el foco y se guarda solo
+      // ¿Tocó un texto que ya existe? Se puede mover o editar
+      const index = data.strokes.findLastIndex((st) => {
+        if (st.t !== 'text') return false
+        const b = textBox(st)
+        return x > b.x - 6 && x < b.x + b.w + 6 && y > b.y - 6 && y < b.y + b.h + 6
+      })
+      if (index >= 0) {
+        drawing.current = { id: e.pointerId, erased: false }
+        moving.current = { index, sx: x, sy: y, ox: data.strokes[index].p[0], oy: data.strokes[index].p[1], moved: false, before: data }
+        return
+      }
+      e.preventDefault()
+      setTyping({ x, y: y - fontSize(size) * 0.6, value: '', index: null })
+      return
+    }
+    drawing.current = { id: e.pointerId, erased: false }
     if (tool === 'eraser') return eraseAt(x, y)
     setDraft({ t: tool === 'pen' ? 'pen' : tool, c: color, w: size, p: tool === 'pen' ? [x, y] : [x, y, x, y] })
   }
   const onMove = (e: RPointerEvent) => {
     if (drawing.current?.id !== e.pointerId) return
     const [x, y] = point(e)
+    const m = moving.current
+    if (m) {
+      if (!m.moved && dist(x, y, m.sx, m.sy) < 4) return
+      m.moved = true
+      setData((d) => ({ ...d, strokes: d.strokes.map((st, i) => (i === m.index ? { ...st, p: [m.ox + x - m.sx, m.oy + y - m.sy] } : st)) }))
+      return
+    }
     if (tool === 'eraser') return eraseAt(x, y)
     setDraft((d) => {
       if (!d) return d
@@ -351,12 +407,47 @@ function DrawingEditor({ initial, accent, onClose }: { initial: DrawingData; acc
   const onUp = (e: RPointerEvent) => {
     if (drawing.current?.id !== e.pointerId) return
     drawing.current = null
+    const m = moving.current
+    if (m) {
+      moving.current = null
+      if (m.moved) {
+        setHistory((h) => [...h.slice(-60), m.before])
+        setFuture([])
+      } else {
+        // Un toque sin arrastrar: editar ese texto
+        e.preventDefault()
+        const st = data.strokes[m.index]
+        setSize(st.w)
+        setColor(st.c)
+        setTyping({ x: st.p[0], y: st.p[1], value: st.txt ?? '', index: m.index })
+      }
+      return
+    }
     if (!draftRef.current) return
     let s = draftRef.current
     setDraft(null)
     if (s.t === 'pen' && s.p.length === 2) s = { ...s, p: [s.p[0], s.p[1], s.p[0] + 0.1, s.p[1] + 0.1] }
     if (s.t !== 'pen' && dist(s.p[0], s.p[1], s.p[2], s.p[3]) < 4) return
     commit({ ...data, strokes: [...data.strokes, fix ? correct(s) : s] })
+  }
+
+  /** Guarda el texto que se estaba escribiendo (vacío = se borra) */
+  function finishText() {
+    const typing = typingRef.current
+    if (!typing) return
+    const value = typing.value.trim()
+    const strokes = [...data.strokes]
+    // Que no quede cortado por los bordes de la hoja
+    const fit = (st: Stroke): Stroke => {
+      const b = textBox(st)
+      return { ...st, p: [Math.max(6, Math.min(b.x, W - b.w - 6)), Math.max(4, Math.min(b.y, data.h - b.h - 4))] }
+    }
+    if (typing.index !== null) {
+      if (value) strokes[typing.index] = fit({ ...strokes[typing.index], txt: value, c: color, w: size })
+      else strokes.splice(typing.index, 1)
+    } else if (value) strokes.push(fit({ t: 'text', c: color, w: size, p: [typing.x, typing.y], txt: value }))
+    setTyping(null)
+    if (typing.index !== null || value) commit({ ...data, strokes })
   }
 
   const addAxes = () => {
@@ -390,6 +481,7 @@ function DrawingEditor({ initial, accent, onClose }: { initial: DrawingData; acc
           <ToolButton icon={PenLine} label="Pluma" on={tool === 'pen'} onClick={() => setTool('pen')} />
           <ToolButton icon={Slash} label="Línea recta" on={tool === 'line'} onClick={() => setTool('line')} />
           <ToolButton icon={ArrowUpRight} label="Flecha" on={tool === 'arrow'} onClick={() => setTool('arrow')} />
+          <ToolButton icon={Type} label="Texto" on={tool === 'text'} onClick={() => setTool('text')} />
           <ToolButton icon={Eraser} label="Borrador" on={tool === 'eraser'} onClick={() => setTool('eraser')} />
           <Divider />
           {colors.map((c, i) => (
@@ -434,21 +526,95 @@ function DrawingEditor({ initial, accent, onClose }: { initial: DrawingData; acc
         <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto bg-bg p-3 md:flex-none md:p-5">
           <div
             ref={svg}
-            className={`w-full max-w-[880px] overflow-hidden rounded-xl border border-line shadow-xs [touch-action:none] ${tool === 'eraser' ? 'cursor-cell' : 'cursor-crosshair'}`}
+            className={`relative w-full max-w-[880px] overflow-hidden rounded-xl border border-line shadow-xs [touch-action:none] ${tool === 'eraser' ? 'cursor-cell' : tool === 'text' ? 'cursor-text' : 'cursor-crosshair'}`}
             onPointerDown={onDown}
             onPointerMove={onMove}
             onPointerUp={onUp}
             onPointerCancel={onUp}
           >
-            <Canvas data={data}>{draft && <StrokeShape s={draft} />}</Canvas>
+            <Canvas data={data}>
+              {draft && <StrokeShape s={draft} />}
+              {/* Mientras se edita un texto, el original se esconde */}
+              {typing?.index != null && <TextMask s={data.strokes[typing.index]} />}
+            </Canvas>
+            {typing && <TextInput typing={typing} color={color} size={size} h={data.h} box={svg} onChange={(value) => setTyping((t) => t && { ...t, value })} onDone={finishText} onCancel={() => setTyping(null)} />}
           </div>
         </div>
         <p className="pb-safe px-4 py-2 text-center text-[12px] text-muted">
-          {fix ? 'Las líneas casi rectas se enderezan y los círculos se redondean solos.' : 'Corregir trazos está apagado: lo que dibujes queda tal cual.'}
+{tool === 'text'
+            ? 'Toca donde quieras escribir. Toca un texto para editarlo o arrástralo para moverlo.'
+            : fix
+              ? 'Las líneas casi rectas se enderezan y los círculos se redondean solos.'
+              : 'Corregir trazos está apagado: lo que dibujes queda tal cual.'}
         </p>
       </div>
     </div>,
     document.body,
+  )
+}
+
+/** Tapa un texto que se está editando (para que no se vea doble) */
+function TextMask({ s }: { s?: Stroke }) {
+  if (!s) return null
+  const b = textBox(s)
+  return <rect x={b.x - 2} y={b.y - 2} width={b.w + 4} height={b.h + 4} fill="white" />
+}
+
+/** Campo para escribir encima del dibujo, en la posición tocada */
+function TextInput({
+  typing,
+  color,
+  size,
+  h,
+  box,
+  onChange,
+  onDone,
+  onCancel,
+}: {
+  typing: { x: number; y: number; value: string }
+  color: string
+  size: number
+  h: number
+  box: React.RefObject<HTMLDivElement | null>
+  onChange: (v: string) => void
+  onDone: () => void
+  onCancel: () => void
+}) {
+  const ref = useRef<HTMLInputElement>(null)
+  const [scale, setScale] = useState(1)
+  useEffect(() => {
+    const el = box.current
+    if (!el) return
+    setScale(el.getBoundingClientRect().width / W)
+    ref.current?.focus()
+  }, [box])
+  const fs = fontSize(size) * scale
+  return (
+    <input
+      ref={ref}
+      value={typing.value}
+      onChange={(e) => onChange(e.target.value)}
+      onPointerDown={(e) => e.stopPropagation()}
+      onBlur={onDone}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') onDone()
+        if (e.key === 'Escape') onCancel()
+      }}
+      placeholder="Escribe…"
+      enterKeyHint="done"
+      className="absolute rounded-[4px] bg-white/90 px-0.5 font-semibold outline-2 outline-offset-2 outline-mint/60 outline-dashed placeholder:text-faint"
+      style={{
+        left: typing.x * scale - 2,
+        top: typing.y * scale - 1,
+        fontSize: fs,
+        lineHeight: 1.25,
+        color,
+        width: Math.max(140, (typing.value.length + 2) * fs * 0.58),
+        maxWidth: `calc(100% - ${typing.x * scale}px)`,
+        fontFamily: FONT,
+      }}
+      aria-label={`Texto del dibujo (${Math.round((typing.y / h) * 100)}% hacia abajo)`}
+    />
   )
 }
 
