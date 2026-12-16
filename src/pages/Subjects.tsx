@@ -174,7 +174,7 @@ function SubjectCard({
       className="pressable animate-enter relative flex flex-col overflow-hidden rounded-xl border border-line bg-surface text-left shadow-xs hover:border-line-strong hover:shadow-sm"
       style={{
         animationDelay: `${Math.min(index, 8) * 35}ms`,
-        backgroundImage: `linear-gradient(180deg, color-mix(in srgb, ${s.color} 7%, white) 0, white 96px)`,
+        backgroundImage: `linear-gradient(180deg, color-mix(in srgb, ${s.color} 7%, var(--color-surface)) 0, var(--color-surface) 96px)`,
       }}
     >
       {/* Toda la tarjeta abre la materia */}

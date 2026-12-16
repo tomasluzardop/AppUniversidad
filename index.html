@@ -12,6 +12,15 @@
     <meta name="apple-mobile-web-app-title" content="Lumo" />
     <meta name="description" content="Todo tu semestre, en un solo lugar." />
     <title>Lumo</title>
+    <script>
+      // Aplica el tema guardado antes de pintar (evita un destello blanco en modo oscuro)
+      try {
+        var t = localStorage.getItem('lumo:tema')
+        var dark = t === 'oscuro' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+        if (dark) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0F1620')
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

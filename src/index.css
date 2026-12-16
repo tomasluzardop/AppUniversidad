@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Modo oscuro: <html data-theme="dark"> (ver src/lib/theme.ts) */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
 /* ─────────────────────────────────────────────────────────────
    LUMO — sistema de diseño
    Fondo blanco; el azul da identidad y el menta marca acciones y detalles.
@@ -99,6 +102,62 @@
 
 :root {
   color-scheme: light;
+  --tint-ink: #121a24; /* base del texto de los bloques de materia */
+}
+
+/* ─── Modo oscuro: azul marino muy oscuro, nunca negro puro ─── */
+[data-theme='dark'] {
+  --color-page: #0f1620;
+  --color-bg: #131c27;
+  --color-surface: #18222e;
+  --color-sunken: #1f2a37;
+  --color-line: #263342;
+  --color-line-strong: #34465b;
+  --color-ink: #e8edf3;
+  --color-ink-2: #c3ccd8;
+  --color-muted: #8b98aa;
+  --color-faint: #5f6c7e;
+  --color-brand: #36527c;
+  --color-brand-hover: #405f8c;
+  --color-mint-soft: #16352e;
+  --color-mint-ink: #6fd0b0;
+  --color-gold-soft: #33291a;
+  --color-danger: #f0773e;
+  --color-danger-soft: #3a2118;
+  --tint-ink: #ffffff;
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3), 0 2px 8px rgb(0 0 0 / 0.25);
+  --shadow-md: 0 2px 4px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.35);
+  --shadow-lg: 0 8px 16px rgb(0 0 0 / 0.35), 0 24px 48px rgb(0 0 0 / 0.45);
+  color-scheme: dark;
+}
+/* El azul de la marca como texto necesita ser más claro sobre fondo oscuro */
+[data-theme='dark'] .text-brand { color: #8fb0dd; }
+
+/* La hoja del cuaderno siempre es blanca, como papel (también en modo oscuro) */
+[data-theme='dark'] .paper {
+  --color-page: #ffffff;
+  --color-bg: #f5f7fa;
+  --color-surface: #ffffff;
+  --color-sunken: #eef2f7;
+  --color-line: #dbe3ee;
+  --color-line-strong: #c2cfdf;
+  --color-ink: #202b38;
+  --color-ink-2: #3d4a5c;
+  --color-muted: #66758a;
+  --color-faint: #9aa7b8;
+  --color-brand: #344d70;
+  --color-brand-hover: #2a3f5d;
+  --color-mint-soft: #e6f5ef;
+  --color-mint-ink: #237a61;
+  --color-gold-soft: #fbf3e3;
+  --color-danger: #c2410c;
+  --color-danger-soft: #fdf0ea;
+  --tint-ink: #121a24;
+  color-scheme: light;
+  color: var(--color-ink);
+}
+:root {
   font-feature-settings: "cv11", "ss01"; /* Inter: "a" de un piso, números claros */
 }
 

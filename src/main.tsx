@@ -4,6 +4,9 @@ import { registerSW } from 'virtual:pwa-register'
 import '@fontsource-variable/manrope'
 import './index.css'
 import App from './App.tsx'
+import { startTheme } from './lib/theme'
+
+startTheme()
 
 /*
  * Actualizaciones de la app instalada (iPhone / computador).

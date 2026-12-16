@@ -1,7 +1,7 @@
 import { Node, NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from '@tiptap/react'
 import { getStroke } from 'perfect-freehand'
 import { ArrowUpRight, Eraser, Grid3x3, Move, PenLine, Pencil, Redo2, Slash, Sparkles, Trash2, Type, Undo2, type LucideIcon } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { Button } from '../ui'
 
@@ -163,7 +163,8 @@ function Canvas({ data, children, className = '' }: { data: DrawingData; childre
           <path d="M 25 0 L 0 0 0 25" fill="none" stroke="#e4e9f0" strokeWidth="1" />
         </pattern>
       </defs>
-      <rect width={W} height={data.h} fill={data.grid ? 'url(#cuadricula)' : 'white'} />
+      <rect width={W} height={data.h} fill="white" />
+      {data.grid && <rect width={W} height={data.h} fill="url(#cuadricula)" />}
       {data.strokes.map((s, i) => (
         <StrokeShape key={i} s={s} />
       ))}
@@ -224,7 +225,6 @@ function DrawingView({ node, selected, updateAttributes, deleteNode, editor }: N
       {open && (
         <DrawingEditor
           initial={data}
-          accent={getComputedStyle(editor.view.dom).getPropertyValue('--accent').trim() || '#55B99B'}
           onClose={(next) => {
             setOpen(false)
             if (next) {
@@ -247,7 +247,15 @@ const SIZES = [
   { w: 7, label: 'Grueso' },
 ]
 
-function DrawingEditor({ initial, accent, onClose }: { initial: DrawingData; accent: string; onClose: (data: DrawingData | null) => void }) {
+/** Colores de la pluma: negro, verde, azul y rojo */
+const COLORS = [
+  { c: INK, label: 'Negro' },
+  { c: '#2F9E74', label: 'Verde' },
+  { c: '#2563EB', label: 'Azul' },
+  { c: '#D9480F', label: 'Rojo' },
+]
+
+function DrawingEditor({ initial, onClose }: { initial: DrawingData; onClose: (data: DrawingData | null) => void }) {
   const [data, setData] = useState<DrawingData>(initial)
   const [history, setHistory] = useState<DrawingData[]>([])
   const [future, setFuture] = useState<DrawingData[]>([])
@@ -275,7 +283,6 @@ function DrawingEditor({ initial, accent, onClose }: { initial: DrawingData; acc
   /** Mover un texto arrastrándolo con la herramienta de texto */
   const moving = useRef<{ index: number; sx: number; sy: number; ox: number; oy: number; moved: boolean; before: DrawingData } | null>(null)
 
-  const colors = useMemo(() => [INK, accent, '#D9480F', '#2563EB'], [accent])
 
   const commit = useCallback((next: DrawingData) => {
     setData((prev) => {
@@ -366,9 +373,9 @@ function DrawingEditor({ initial, accent, onClose }: { initial: DrawingData; acc
       /* algunos navegadores no dejan capturar; igual se puede dibujar */
     }
     const [x, y] = point(e)
-    if (tool === 'text') {
-      if (typingRef.current) return // al tocar afuera, el campo pierde el foco y se guarda solo
-      // ¿Tocó un texto que ya existe? Se puede mover o editar
+    if (typingRef.current) return // al tocar afuera, el campo pierde el foco y se guarda solo
+    // ¿Tocó un texto que ya existe? Con cualquier herramienta (menos el borrador) se puede arrastrar
+    if (tool !== 'eraser') {
       const index = data.strokes.findLastIndex((st) => {
         if (st.t !== 'text') return false
         const b = textBox(st)
@@ -379,6 +386,8 @@ function DrawingEditor({ initial, accent, onClose }: { initial: DrawingData; acc
         moving.current = { index, sx: x, sy: y, ox: data.strokes[index].p[0], oy: data.strokes[index].p[1], moved: false, before: data }
         return
       }
+    }
+    if (tool === 'text') {
       e.preventDefault()
       setTyping({ x, y: y - fontSize(size) * 0.6, value: '', index: null })
       return
@@ -413,8 +422,8 @@ function DrawingEditor({ initial, accent, onClose }: { initial: DrawingData; acc
       if (m.moved) {
         setHistory((h) => [...h.slice(-60), m.before])
         setFuture([])
-      } else {
-        // Un toque sin arrastrar: editar ese texto
+      } else if (tool === 'text') {
+        // Un toque sin arrastrar (con la herramienta de texto): editar ese texto
         e.preventDefault()
         const st = data.strokes[m.index]
         setSize(st.w)
@@ -476,57 +485,67 @@ function DrawingEditor({ initial, accent, onClose }: { initial: DrawingData; acc
           </Button>
         </div>
 
-        {/* Herramientas */}
-        <div className="flex items-center gap-1 overflow-x-auto border-b border-line px-2 py-1.5 [scrollbar-width:none] md:px-3">
-          <ToolButton icon={PenLine} label="Pluma" on={tool === 'pen'} onClick={() => setTool('pen')} />
-          <ToolButton icon={Slash} label="Línea recta" on={tool === 'line'} onClick={() => setTool('line')} />
-          <ToolButton icon={ArrowUpRight} label="Flecha" on={tool === 'arrow'} onClick={() => setTool('arrow')} />
-          <ToolButton icon={Type} label="Texto" on={tool === 'text'} onClick={() => setTool('text')} />
-          <ToolButton icon={Eraser} label="Borrador" on={tool === 'eraser'} onClick={() => setTool('eraser')} />
-          <Divider />
-          {colors.map((c, i) => (
-            <button
-              key={c + i}
-              type="button"
-              aria-label={['Tinta', 'Color de la materia', 'Rojo', 'Azul'][i]}
-              title={['Tinta', 'Color de la materia', 'Rojo', 'Azul'][i]}
-              onClick={() => {
-                setColor(c)
-                if (tool === 'eraser') setTool('pen')
-              }}
-              className="flex size-9 shrink-0 items-center justify-center rounded-md hover:bg-sunken"
-            >
-              <span className={`size-5 rounded-full ${color === c ? 'ring-2 ring-offset-2 ring-offset-surface' : ''}`} style={{ background: c, ['--tw-ring-color' as string]: c }} />
-            </button>
-          ))}
-          <Divider />
-          {SIZES.map((s) => (
-            <button
-              key={s.w}
-              type="button"
-              title={s.label}
-              aria-label={`Grosor ${s.label.toLowerCase()}`}
-              onClick={() => setSize(s.w)}
-              className={`flex size-9 shrink-0 items-center justify-center rounded-md ${size === s.w ? 'bg-mint-soft' : 'hover:bg-sunken'}`}
-            >
-              <span className="rounded-full bg-ink" style={{ width: s.w * 2 + 2, height: s.w * 2 + 2 }} />
-            </button>
-          ))}
-          <Divider />
-          <ToolButton icon={Sparkles} label={fix ? 'Corregir trazos: activado' : 'Corregir trazos: apagado'} on={fix} onClick={() => setFix((f) => !f)} text="Corregir" />
-          <ToolButton icon={Move} label="Agregar ejes X y Y" onClick={addAxes} text="Ejes" />
-          <ToolButton icon={Grid3x3} label="Cuadrícula" on={data.grid} onClick={() => commit({ ...data, grid: !data.grid })} />
-          <Divider />
-          <ToolButton icon={Undo2} label="Deshacer" onClick={undo} disabled={!history.length} />
-          <ToolButton icon={Redo2} label="Rehacer" onClick={redo} disabled={!future.length} />
-          <ToolButton icon={Trash2} label="Borrar todo" onClick={() => data.strokes.length && commit({ ...data, strokes: [] })} disabled={!data.strokes.length} />
+        {/* Herramientas: dos filas en el celular, una sola en el computador */}
+        <div className="flex flex-col gap-1 border-b border-line px-2 py-1.5 md:flex-row md:flex-wrap md:items-center md:px-3">
+          <div className="flex items-center justify-between md:justify-start md:gap-1">
+            <ToolButton icon={PenLine} label="Pluma" on={tool === 'pen'} onClick={() => setTool('pen')} />
+            <ToolButton icon={Slash} label="Línea recta" on={tool === 'line'} onClick={() => setTool('line')} />
+            <ToolButton icon={ArrowUpRight} label="Flecha" on={tool === 'arrow'} onClick={() => setTool('arrow')} />
+            <ToolButton icon={Type} label="Texto" on={tool === 'text'} onClick={() => setTool('text')} />
+            <ToolButton icon={Eraser} label="Borrador" on={tool === 'eraser'} onClick={() => setTool('eraser')} />
+            <Divider />
+            <ToolButton icon={Undo2} label="Deshacer" onClick={undo} disabled={!history.length} />
+            <ToolButton icon={Redo2} label="Rehacer" onClick={redo} disabled={!future.length} />
+            <ToolButton icon={Trash2} label="Borrar todo" onClick={() => data.strokes.length && commit({ ...data, strokes: [] })} disabled={!data.strokes.length} />
+          </div>
+          <span className="hidden md:block">
+            <Divider />
+          </span>
+          <div className="flex items-center justify-between md:justify-start md:gap-1">
+            {COLORS.map(({ c, label }) => (
+              <button
+                key={c}
+                type="button"
+                aria-label={label}
+                title={label}
+                onClick={() => {
+                  setColor(c)
+                  if (tool === 'eraser') setTool('pen')
+                }}
+                className="flex size-8 shrink-0 items-center justify-center rounded-md hover:bg-sunken md:size-9"
+              >
+                <span className={`size-5 rounded-full ${color === c ? 'ring-2 ring-offset-2 ring-offset-surface' : ''}`} style={{ background: c, ['--tw-ring-color' as string]: c }} />
+              </button>
+            ))}
+            <span className="hidden md:block">
+              <Divider />
+            </span>
+            {SIZES.map((sz) => (
+              <button
+                key={sz.w}
+                type="button"
+                title={sz.label}
+                aria-label={`Grosor ${sz.label.toLowerCase()}`}
+                onClick={() => setSize(sz.w)}
+                className={`flex size-8 shrink-0 items-center justify-center rounded-md md:size-9 ${size === sz.w ? 'bg-mint-soft' : 'hover:bg-sunken'}`}
+              >
+                <span className="rounded-full bg-ink" style={{ width: sz.w * 2 + 2, height: sz.w * 2 + 2 }} />
+              </button>
+            ))}
+            <span className="hidden md:block">
+              <Divider />
+            </span>
+            <ToolButton icon={Sparkles} label={fix ? 'Corregir trazos: activado' : 'Corregir trazos: apagado'} on={fix} onClick={() => setFix((f) => !f)} text="Corregir" />
+            <ToolButton icon={Move} label="Agregar ejes X y Y" onClick={addAxes} text="Ejes" />
+            <ToolButton icon={Grid3x3} label="Cuadrícula" on={data.grid} onClick={() => commit({ ...data, grid: !data.grid })} />
+          </div>
         </div>
 
         {/* Hoja */}
         <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto bg-bg p-3 md:flex-none md:p-5">
           <div
             ref={svg}
-            className={`relative w-full max-w-[880px] overflow-hidden rounded-xl border border-line shadow-xs [touch-action:none] ${tool === 'eraser' ? 'cursor-cell' : tool === 'text' ? 'cursor-text' : 'cursor-crosshair'}`}
+            className={`relative w-full max-w-[880px] overflow-hidden rounded-xl select-none border border-line shadow-xs [touch-action:none] ${tool === 'eraser' ? 'cursor-cell' : tool === 'text' ? 'cursor-text' : 'cursor-crosshair'}`}
             onPointerDown={onDown}
             onPointerMove={onMove}
             onPointerUp={onUp}
@@ -619,7 +638,7 @@ function TextInput({
 }
 
 function Divider() {
-  return <span className="mx-1 h-6 w-px shrink-0 bg-line" />
+  return <span className="mx-0.5 block h-6 w-px shrink-0 bg-line md:mx-1" />
 }
 
 function ToolButton({ icon: Icon, label, on, disabled, text, onClick }: { icon: LucideIcon; label: string; on?: boolean; disabled?: boolean; text?: string; onClick: () => void }) {
@@ -631,12 +650,12 @@ function ToolButton({ icon: Icon, label, on, disabled, text, onClick }: { icon: 
       aria-pressed={on}
       disabled={disabled}
       onClick={onClick}
-      className={`flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-md text-[13px] font-medium disabled:opacity-30 ${text ? 'px-2.5' : 'w-9'} ${
+      className={`flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-md text-[13px] font-medium disabled:opacity-30 md:h-9 ${text ? 'w-8 md:w-auto md:px-2.5' : 'w-8 md:w-9'} ${
         on ? 'bg-mint-soft text-brand' : 'text-ink-2 hover:bg-sunken'
       }`}
     >
       <Icon className="size-[18px]" strokeWidth={2} aria-hidden />
-      {text}
+      {text && <span className="hidden md:inline">{text}</span>}
     </button>
   )
 }

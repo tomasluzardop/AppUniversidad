@@ -120,8 +120,8 @@ export function TaskRow({
         className="relative flex h-8 items-center text-[12.5px] transition-colors duration-200"
         style={{
           paddingLeft: pad + 28 + 12,
-          background: shownDone || !colors ? 'var(--color-sunken)' : `color-mix(in srgb, ${subject!.color} 9%, white)`,
-          borderTop: `1px solid ${shownDone || !colors ? 'var(--color-line)' : `color-mix(in srgb, ${subject!.color} 16%, white)`}`,
+          background: shownDone || !colors ? 'var(--color-sunken)' : `color-mix(in srgb, ${subject!.color} 9%, var(--color-surface))`,
+          borderTop: `1px solid ${shownDone || !colors ? 'var(--color-line)' : `color-mix(in srgb, ${subject!.color} 16%, var(--color-surface))`}`,
         }}
       >
         {subject && (
@@ -130,7 +130,7 @@ export function TaskRow({
             style={{
               left: pad + 2,
               color: shownDone ? 'var(--color-faint)' : subject.color,
-              ['--tw-ring-color' as string]: shownDone ? 'var(--color-line)' : `color-mix(in srgb, ${subject.color} 28%, white)`,
+              ['--tw-ring-color' as string]: shownDone ? 'var(--color-line)' : `color-mix(in srgb, ${subject.color} 28%, var(--color-surface))`,
             }}
             aria-hidden
           >

@@ -1,4 +1,4 @@
-import { Bell, CalendarRange, ChevronsLeft, ChevronsRight, House, ListChecks, LogOut, NotebookPen, type LucideIcon } from 'lucide-react'
+import { CalendarRange, ChevronsLeft, ChevronsRight, House, ListChecks, LogOut, NotebookPen, Settings, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { initials, useAuth } from '../lib/auth'
@@ -7,7 +7,8 @@ import { isDemo } from '../lib/supabase'
 import { usePanel } from '../lib/usePanel'
 import { Logo, LogoMark } from './Logo'
 import { Notifications } from './Notifications'
-import { Button, Sheet, SidePanel } from './ui'
+import { Button, Segmented, Sheet, SidePanel } from './ui'
+import { useTheme, type Theme } from '../lib/theme'
 
 const NAV: { to: string; label: string; icon: LucideIcon }[] = [
   { to: '/', label: 'Hoy', icon: House },
@@ -123,10 +124,10 @@ export function Layout() {
             <button
               onClick={() => setProfileOpen(true)}
               className="pressable inline-flex size-8 items-center justify-center rounded-md text-muted hover:bg-sunken hover:text-ink"
-              aria-label="Notificaciones"
-              title="Notificaciones"
+              aria-label="Ajustes"
+              title="Ajustes"
             >
-              <Bell className="size-4" aria-hidden />
+              <Settings className="size-4" aria-hidden />
             </button>
             {!isDemo && (
               <button
@@ -184,7 +185,7 @@ export function Layout() {
             >
               {sectionTitle}
             </span>
-            <button onClick={() => setProfileOpen(true)} className="pressable rounded-full" aria-label="Mi cuenta">
+            <button onClick={() => setProfileOpen(true)} className="pressable rounded-full" aria-label="Ajustes">
               <Avatar size="sm" />
             </button>
           </div>
@@ -244,8 +245,8 @@ export function Layout() {
         </div>
       </nav>
 
-      {/* ─── Cuenta (celular) ─── */}
-      <Sheet open={profileOpen} onClose={() => setProfileOpen(false)} title="Mi cuenta">
+      {/* ─── Ajustes: cuenta, apariencia y notificaciones ─── */}
+      <Sheet open={profileOpen} onClose={() => setProfileOpen(false)} title="Ajustes">
         <div className="flex items-center gap-3 rounded-lg bg-bg p-4">
           <Avatar />
           <div className="min-w-0">
@@ -258,6 +259,8 @@ export function Layout() {
             Semestre actual: <b className="font-semibold text-ink">{current.name}</b>
           </p>
         )}
+        <h3 className="mt-7 mb-2.5 text-[13px] font-semibold text-ink-2">Apariencia</h3>
+        <Appearance />
         <h3 className="mt-7 mb-2.5 text-[13px] font-semibold text-ink-2">Notificaciones</h3>
         <Notifications />
         {!isDemo && (
@@ -266,6 +269,27 @@ export function Layout() {
           </Button>
         )}
       </Sheet>
+    </div>
+  )
+}
+
+function Appearance() {
+  const [theme, setTheme] = useTheme()
+  return (
+    <div>
+      <Segmented<Theme>
+        label="Apariencia"
+        value={theme}
+        onChange={setTheme}
+        options={[
+          { value: 'claro', label: 'Claro' },
+          { value: 'oscuro', label: 'Oscuro' },
+          { value: 'auto', label: 'Automático' },
+        ]}
+      />
+      <p className="mt-2 text-[12.5px] text-muted">
+        {theme === 'auto' ? 'Sigue el modo de tu celular o computador.' : 'Las hojas del cuaderno siempre se ven blancas, como papel.'}
+      </p>
     </div>
   )
 }

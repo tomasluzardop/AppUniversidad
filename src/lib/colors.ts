@@ -22,9 +22,9 @@ export function nextColor(used: string[]) {
 /** Estilos de un bloque de materia: fondo tenue, borde y texto del mismo tono */
 export function tint(color: string) {
   return {
-    background: `color-mix(in srgb, ${color} 13%, white)`,
-    borderColor: `color-mix(in srgb, ${color} 30%, white)`,
-    color: `color-mix(in srgb, ${color} 62%, #121a24)`,
+    background: `color-mix(in srgb, ${color} 13%, var(--color-surface))`,
+    borderColor: `color-mix(in srgb, ${color} 30%, var(--color-surface))`,
+    color: `color-mix(in srgb, ${color} 62%, var(--tint-ink))`,
     accent: color,
   }
 }

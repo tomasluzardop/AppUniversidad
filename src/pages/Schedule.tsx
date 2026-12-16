@@ -92,6 +92,20 @@ function useScrollIntoView(ref: RefObject<HTMLElement | null>, enabled: boolean)
 
 /* ─── Semana ───────────────────────────────────────────────── */
 
+/**
+ * Reparte el nombre en renglones de palabras completas (sin partirlas con guiones).
+ * Si una palabra no cabe en el renglón, se corta con "…".
+ */
+function packLines(name: string, maxChars: number) {
+  const lines: string[] = []
+  for (const w of name.split(/\s+/).filter(Boolean)) {
+    const last = lines[lines.length - 1]
+    if (last !== undefined && (last + ' ' + w).length <= maxChars) lines[lines.length - 1] = last + ' ' + w
+    else lines.push(w)
+  }
+  return lines
+}
+
 function WeekGrid({
   items,
   days,
@@ -113,15 +127,19 @@ function WeekGrid({
   const { startHour, endHour, hours } = hourRange(items)
   const showNow = days.includes(today) && nowMin >= startHour * 60 && nowMin <= endHour * 60
   const nowTop = ((nowMin - startHour * 60) / 60) * HOUR
-  const cols = `${mobile ? 34 : 64}px repeat(${days.length}, minmax(0, 1fr))`
+  const gutter = mobile ? 30 : 64
+  const cols = `${gutter}px repeat(${days.length}, minmax(0, 1fr))`
+  // Caracteres que caben en un renglón de un bloque (celular)
+  const maxChars = Math.max(5, Math.floor((((typeof window !== 'undefined' ? window.innerWidth : 375) - gutter) / days.length - 9) / 5.3))
   const nowRef = useRef<HTMLDivElement>(null)
   useScrollIntoView(nowRef, showNow)
 
   return (
-    <div className="rounded-xl border border-line bg-surface shadow-xs">
+    // En el celular ocupa todo el ancho de la pantalla para que quepa más texto en cada día
+    <div className="-mx-4 border-y border-line bg-surface md:mx-0 md:rounded-xl md:border md:shadow-xs">
       {/* Encabezado de días: tocar un día abre su vista */}
       <div
-        className="sticky top-[calc(env(safe-area-inset-top)+56px)] z-20 grid rounded-t-xl border-b border-line bg-surface/95 backdrop-blur lg:top-0"
+        className="sticky top-[calc(env(safe-area-inset-top)+56px)] z-20 grid border-b border-line bg-surface/95 backdrop-blur md:rounded-t-xl lg:top-0"
         style={{ gridTemplateColumns: cols }}
       >
         <div />
@@ -150,7 +168,7 @@ function WeekGrid({
       </div>
 
       {/* Cuadrícula */}
-      <div className="relative grid overflow-hidden rounded-b-xl" style={{ gridTemplateColumns: cols }}>
+      <div className="relative grid overflow-hidden md:rounded-b-xl" style={{ gridTemplateColumns: cols }}>
         <div>
           {hours.map((h) => (
             <div key={h} className="tabular relative text-right text-[10px] text-faint md:text-[11px]" style={{ height: HOUR }}>
@@ -194,25 +212,23 @@ function WeekGrid({
                   }}
                   aria-label={`${item.subject.name}, ${WEEKDAYS[d - 1]} de ${formatTime(item.session.start_time)} a ${formatTime(item.session.end_time)}${room ? `, salón ${room}` : ''}`}
                 >
-                  <span className="absolute inset-y-0 left-0 w-[3px]" style={{ background: t.accent }} />
+                  <span className={`absolute inset-y-0 left-0 ${mobile ? 'w-[2.5px]' : 'w-[3px]'}`} style={{ background: t.accent }} />
                   {mobile && lanes > 1 ? (
                     // Clases que se cruzan: columna muy angosta, solo el ícono (al tocar se ve todo)
                     <span className="flex h-full w-full justify-center pt-1.5 pl-[3px]">
                       <Icon className="size-3.5" strokeWidth={2.2} style={{ color: t.accent }} aria-hidden />
                     </span>
                   ) : mobile ? (
-                    <span className="flex h-full min-h-0 w-full flex-col py-1 pr-1 pl-[6px]">
-                      <span
-                        className="line-clamp-3 text-[10.5px] leading-[1.18] font-semibold hyphens-auto [overflow-wrap:break-word]"
-                        style={{ WebkitLineClamp: Math.max(1, Math.floor((height - 12 - (room ? (room.length > 7 ? 26 : 14) : 0)) / 12.4)) }}
-                      >
-                        {item.subject.name}
-                      </span>
-                      {room && (
-                        <span
-                          className="mt-auto line-clamp-2 pt-0.5 text-[9.5px] leading-[1.15] font-bold tracking-[-0.01em] [overflow-wrap:anywhere]"
-                          style={{ color: t.accent }}
-                        >
+                    <span className="flex h-full min-h-0 w-full flex-col py-[5px] pr-[3px] pl-[5px]">
+                      {packLines(item.subject.name, maxChars)
+                        .slice(0, Math.max(1, Math.floor((height - 12 - (room ? 13 : 0)) / 12.2)))
+                        .map((line, li) => (
+                          <span key={li} className="block truncate text-[10px] leading-[12.2px] font-semibold tracking-[-0.02em]">
+                            {line}
+                          </span>
+                        ))}
+                      {room && height > 40 && (
+                        <span className="mt-auto block truncate pt-0.5 text-[9.5px] leading-[12px] font-bold tracking-[-0.02em]" style={{ color: t.accent }}>
                           {room}
                         </span>
                       )}
@@ -385,7 +401,7 @@ function DayView({
                     >
                       <span className="absolute inset-y-0 left-0 w-1" style={{ background: t.accent }} />
                       <span className={`flex h-full ${narrow ? 'gap-2 py-2 pr-2 pl-3' : 'gap-3 py-2.5 pr-3 pl-3.5'}`}>
-                        {!narrow && <SubjectIcon subject={item.subject} size={height > 90 ? 'md' : 'sm'} className="bg-white/70!" />}
+                        {!narrow && <SubjectIcon subject={item.subject} size={height > 90 ? 'md' : 'sm'} className="bg-surface/70!" />}
                         <span className="flex min-w-0 flex-1 flex-col">
                           <span className="flex items-start justify-between gap-2">
                             <span
@@ -586,13 +602,13 @@ function ClassDetail({ item, all, now, onEdit }: { item: ClassItem; all: ClassIt
               {room ?? 'Sin salón'}
             </p>
           </div>
-          <SubjectIcon subject={item.subject} size="lg" className="bg-white/70!" />
+          <SubjectIcon subject={item.subject} size="lg" className="bg-surface/70!" />
         </div>
         <p className="mt-3 text-[14px] font-medium" style={{ color: t.color }}>
           {when}
         </p>
         {status === 'live' && (
-          <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-white/70">
+          <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-surface/70">
             <div className="h-full rounded-full" style={{ width: `${progress * 100}%`, background: t.accent }} />
           </div>
         )}
