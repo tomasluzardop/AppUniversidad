@@ -774,23 +774,6 @@ function KeyboardBar({ editor, accent, blocks }: { editor: Editor; accent: strin
   const [focused, setFocused] = useState(false)
   const [picker, setPicker] = useState(false)
   const offset = useKeyboardOffset()
-  const bar = useRef<HTMLDivElement>(null)
-  // Que la línea donde escribes nunca quede tapada por la barra (ni por el panel de bloques)
-  useEffect(() => {
-    if (!focused) return
-    const id = requestAnimationFrame(() => {
-      const top = bar.current?.getBoundingClientRect().top
-      if (top == null) return
-      try {
-        const caret = editor.view.coordsAtPos(editor.state.selection.head)
-        const hidden = caret.bottom + 16 - top
-        if (hidden > 0) window.scrollBy({ top: hidden, behavior: 'smooth' })
-      } catch {
-        /* el cursor no está en pantalla */
-      }
-    })
-    return () => cancelAnimationFrame(id)
-  }, [picker, focused, offset, editor])
   const s = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
@@ -842,12 +825,11 @@ function KeyboardBar({ editor, accent, blocks }: { editor: Editor; accent: strin
       {focused &&
         createPortal(
           <div
-            ref={bar}
             className="fixed inset-x-0 z-40 border-t border-line bg-surface/95 backdrop-blur-xl"
             style={{ bottom: offset, paddingBottom: offset ? 0 : 'env(safe-area-inset-bottom)' }}
           >
             {picker && (
-              <div className="animate-fade grid max-h-[40dvh] grid-cols-4 gap-1 overflow-y-auto border-b border-line px-2 pt-2 pb-2">
+              <div className="grid max-h-[40dvh] grid-cols-4 gap-1 overflow-y-auto border-b border-line px-2 pt-2 pb-2">
                 {PHONE_BLOCKS.map(([key, short]) => {
                   const b = blocks.find((x) => x.key === key)
                   if (!b) return null
