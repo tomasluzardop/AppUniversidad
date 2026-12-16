@@ -1,7 +1,7 @@
 # Campus
 
 Tu vida universitaria, en un solo lugar: horario, materias, tareas, exámenes, notas de clase y recordatorios. Identidad visual: **Campus Green**.
-**App publicada:** https://campus-iota-ten.vercel.app
+**App publicada:** https://lumo-uni.vercel.app
 
 Se instala en el iPhone y en el computador como una app (PWA), con los datos sincronizados en la nube (Supabase).
 
